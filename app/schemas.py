@@ -1,7 +1,6 @@
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
-SatuanType = Literal["pcs", "kg", "box", "pasang", "lainnya"]
 IntentType = Literal["faq", "order", "escalation", "out_of_context", "greeting", "other"]
 EscalationReason = Literal["complaint", "special_request", "dangerous_goods"]
 RiskLevel = Literal["low", "medium", "high"]
@@ -15,19 +14,21 @@ class ChatMessage(BaseModel):
 
 class ItemDraft(BaseModel):
     nama_barang: str | None = None
-    kategori: str | None = None
-    jumlah: int | None = None
-    satuan: SatuanType | None = None
-    estimasi_nilai: int | None = None
+    nama_pengirim: str | None = None
+    alamat_pengirim: str | None = None
+    nama_penerima: str | None = None
+    alamat_tujuan: str | None = None
+    no_telp_penerima: str | None = None
 
 
 class ItemExtracted(BaseModel):
     model_config = ConfigDict(extra="forbid")
     nama_barang: str = Field(..., min_length=2, max_length=120)
-    kategori: str = Field(..., min_length=2, max_length=60)
-    jumlah: int = Field(..., ge=1)
-    satuan: SatuanType
-    estimasi_nilai: int = Field(..., ge=0)
+    nama_pengirim: str = Field(..., min_length=2, max_length=100)
+    alamat_pengirim: str = Field(..., min_length=5, max_length=300)
+    nama_penerima: str = Field(..., min_length=2, max_length=100)
+    alamat_tujuan: str = Field(..., min_length=5, max_length=300)
+    no_telp_penerima: str = Field(..., min_length=8, max_length=20, pattern=r"^[+\d][\d\s-]{7,19}$")
 
 
 class ChatRequest(BaseModel):

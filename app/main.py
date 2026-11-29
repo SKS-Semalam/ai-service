@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import Settings, get_settings
 from app.llm import LLMRouter, LLMTimeoutError, LLMUpstreamError, RateLimitedError, partition_items
-from app.preprocess import mask_pii, normalize_text
+from app.preprocess import normalize_text
 from app.rag import CorpusRetriever
 from app.risk import predict_item_risk
 from app.schemas import ChatRequest, ChatResponse, ExtractRequest, ExtractResponse, PredictRiskRequest, PredictRiskResponse
@@ -71,7 +71,7 @@ def create_app(llm_router: LLMRouter | None = None, retriever: CorpusRetriever |
     def chat(payload: ChatRequest) -> ChatResponse:
         started = time.perf_counter()
         msg = normalize_text(payload.message)
-        history = [{"role": m.role, "content": mask_pii(m.content)} for m in payload.history]
+        history = [{"role": m.role, "content": normalize_text(m.content)} for m in payload.history]
         pending = [p.model_dump() for p in payload.pending_items]
         rag_ctx = [f"[{c.source}]\n{c.content}" for c in rag.retrieve(msg, top_k=3)]
 

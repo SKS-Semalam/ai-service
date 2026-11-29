@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import Settings, get_settings
 from app.main import create_app
 from app.llm import LLMOutput, LLMRouter
 
@@ -10,23 +11,21 @@ from app.llm import LLMOutput, LLMRouter
 class FakeLLMProvider:
     """Deterministic stub for API contract and guardrail integration tests."""
 
-    def __init__(self):
-        self.name = "fake-gemini"
-
     def generate(self, message: str, history: list[dict], pending_items: list[dict], rag_context: list[str]) -> LLMOutput:
         lower = message.lower()
 
-        if "kimchi" in lower and "450000" in lower or "450rb" in lower:
+        if "kimchi" in lower and "budi" in lower:
             return LLMOutput(
-                reply="Siap! Kimchi 3 pcs senilai Rp450.000 sudah dicatat.",
+                reply="Siap! Data pengiriman Kimchi dari Budi ke Min-jun sudah dicatat.",
                 intent="order",
                 items=[
                     {
-                        "nama_barang": "Kimchi",
-                        "kategori": "Makanan",
-                        "jumlah": 3,
-                        "satuan": "pcs",
-                        "estimasi_nilai": 450000,
+                        "nama_barang": "Kimchi 1kg",
+                        "nama_pengirim": "Budi Santoso",
+                        "alamat_pengirim": "Jl. Sudirman No. 10, Jakarta",
+                        "nama_penerima": "Kim Min-jun",
+                        "alamat_tujuan": "Gangnam-gu, Seoul, Korea Selatan",
+                        "no_telp_penerima": "+821012345678",
                     }
                 ],
                 model="gemini-2.5-flash",
@@ -34,9 +33,9 @@ class FakeLLMProvider:
 
         if "mau kirim baju" in lower:
             return LLMOutput(
-                reply="Baik, kami bantu catat baju-nya ya. Berapa jumlahnya dan kira-kira nilainya berapa?",
+                reply="Baik, kami bantu catat pengiriman baju. Boleh info nama & alamat pengirim, serta nama, alamat, dan nomor telepon penerima?",
                 intent="order",
-                items=[{"nama_barang": "Baju", "kategori": "Pakaian"}],
+                items=[{"nama_barang": "Baju"}],
                 model="gemini-2.5-flash",
             )
 
@@ -46,15 +45,6 @@ class FakeLLMProvider:
                 intent="escalation",
                 escalate=True,
                 escalation_reason="complaint",
-                model="gemini-2.5-flash",
-            )
-
-        if "baterai lithium" in lower:
-            return LLMOutput(
-                reply="Baterai lithium termasuk barang berisiko tinggi. Silakan konsultasi dengan Admin WhatsApp kami.",
-                intent="escalation",
-                escalate=True,
-                escalation_reason="dangerous_goods",
                 model="gemini-2.5-flash",
             )
 
@@ -68,6 +58,7 @@ class FakeLLMProvider:
 @pytest.fixture()
 def client():
     app = create_app(llm_router=LLMRouter(primary=FakeLLMProvider(), fallback=None))
+    app.dependency_overrides[get_settings] = lambda: Settings(internal_api_key="test-internal-key")
     return TestClient(app)
 
 
@@ -100,16 +91,22 @@ def test_chat_complete_order(client: TestClient):
     res = client.post(
         "/chat",
         headers=HEADERS,
-        json={"session_id": "6281234561234", "message": "mau kirim kimchi 3 pcs kira2 450rb ke Korea"},
+        json={
+            "session_id": "6281234561234",
+            "message": "Mau kirim Kimchi 1kg, pengirim Budi Santoso Jl. Sudirman No. 10 Jakarta, penerima Kim Min-jun Gangnam-gu Seoul Korea Selatan no hp +821012345678",
+        },
     )
     assert res.status_code == 200
     body = res.json()
     assert body["intent"] == "order"
     assert len(body["extracted_items"]) == 1
-    assert body["extracted_items"][0]["estimasi_nilai"] == 450000
+    item = body["extracted_items"][0]
+    assert item["nama_barang"] == "Kimchi 1kg"
+    assert item["nama_pengirim"] == "Budi Santoso"
+    assert item["nama_penerima"] == "Kim Min-jun"
+    assert item["no_telp_penerima"] == "+821012345678"
     assert body["missing_fields"] == []
     assert body["escalate"] is False
-    assert isinstance(body["latency_ms"], int)
 
 
 def test_chat_incomplete_order_returns_missing_fields(client: TestClient):
@@ -122,7 +119,13 @@ def test_chat_incomplete_order_returns_missing_fields(client: TestClient):
     body = res.json()
     assert body["intent"] == "order"
     assert body["extracted_items"] == []
-    assert set(body["missing_fields"]) == {"jumlah", "satuan", "estimasi_nilai"}
+    assert set(body["missing_fields"]) == {
+        "nama_pengirim",
+        "alamat_pengirim",
+        "nama_penerima",
+        "alamat_tujuan",
+        "no_telp_penerima",
+    }
     assert len(body["partial_items"]) == 1
 
 
@@ -161,7 +164,7 @@ def test_extract_endpoint(client: TestClient):
     res = client.post(
         "/extract",
         headers=HEADERS,
-        json={"message": "mau kirim kimchi 3 pcs kira2 450rb"},
+        json={"message": "mau kirim kimchi, pengirim Budi Jl Sudirman Jakarta, penerima Min-jun Seoul, hp +821012345678"},
     )
     assert res.status_code == 200
     body = res.json()

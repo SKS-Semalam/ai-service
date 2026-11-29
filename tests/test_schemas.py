@@ -1,27 +1,64 @@
 import pytest
 from pydantic import ValidationError
-from app.schemas import ChatRequest, ChatMessage, ItemExtracted, ItemDraft, PredictRiskRequest, PredictRiskResponse
+from app.schemas import ChatRequest, ChatMessage, ItemExtracted, PredictRiskRequest, PredictRiskResponse
 
 
 def test_item_extracted_valid():
     item = ItemExtracted(
         nama_barang="Kimchi 1kg",
-        kategori="Makanan",
-        jumlah=3,
-        satuan="pcs",
-        estimasi_nilai=450000,
+        nama_pengirim="Budi Santoso",
+        alamat_pengirim="Jl. Sudirman No. 10, Jakarta Selatan",
+        nama_penerima="Kim Min-jun",
+        alamat_tujuan="Gangnam-gu, Seoul, South Korea",
+        no_telp_penerima="+821012345678",
     )
-    assert item.estimasi_nilai == 450000
+    assert item.nama_barang == "Kimchi 1kg"
+    assert item.no_telp_penerima == "+821012345678"
 
 
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {"nama_barang": "A", "kategori": "Makanan", "jumlah": 1, "satuan": "pcs", "estimasi_nilai": 1000},
-        {"nama_barang": "Kimchi", "kategori": "M", "jumlah": 1, "satuan": "pcs", "estimasi_nilai": 1000},
-        {"nama_barang": "Kimchi", "kategori": "Makanan", "jumlah": 0, "satuan": "pcs", "estimasi_nilai": 1000},
-        {"nama_barang": "Kimchi", "kategori": "Makanan", "jumlah": 1, "satuan": "karung", "estimasi_nilai": 1000},
-        {"nama_barang": "Kimchi", "kategori": "Makanan", "jumlah": 1, "satuan": "pcs", "estimasi_nilai": -100},
+        {
+            "nama_barang": "A",
+            "nama_pengirim": "Budi",
+            "alamat_pengirim": "Jakarta",
+            "nama_penerima": "Andi",
+            "alamat_tujuan": "Seoul",
+            "no_telp_penerima": "+821012345678",
+        },
+        {
+            "nama_barang": "Kimchi",
+            "nama_pengirim": "B",
+            "alamat_pengirim": "Jakarta",
+            "nama_penerima": "Andi",
+            "alamat_tujuan": "Seoul",
+            "no_telp_penerima": "+821012345678",
+        },
+        {
+            "nama_barang": "Kimchi",
+            "nama_pengirim": "Budi",
+            "alamat_pengirim": "Jkt",
+            "nama_penerima": "Andi",
+            "alamat_tujuan": "Seoul",
+            "no_telp_penerima": "+821012345678",
+        },
+        {
+            "nama_barang": "Kimchi",
+            "nama_pengirim": "Budi",
+            "alamat_pengirim": "Jakarta",
+            "nama_penerima": "Andi",
+            "alamat_tujuan": "Seoul",
+            "no_telp_penerima": "123",
+        },
+        {
+            "nama_barang": "Kimchi",
+            "nama_pengirim": "Budi",
+            "alamat_pengirim": "Jakarta",
+            "nama_penerima": "Andi",
+            "alamat_tujuan": "Seoul",
+            "no_telp_penerima": "bukan-nomor-telp",
+        },
     ],
 )
 def test_item_extracted_invalid_fields(kwargs):

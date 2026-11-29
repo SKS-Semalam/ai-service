@@ -7,6 +7,6 @@ Tanggal Akses: 2026-11-25
 - Estimasi waktu pengiriman udara reguler adalah 5 sampai 10 hari kerja tergantung proses bea cukai negara tujuan.
 
 ## Cara Pemesanan & Pencatatan Barang
-- Pelanggan cukup menyebutkan nama barang, kategori, jumlah beserta satuan (pcs, kg, box, pasang), dan estimasi nilai barang dalam Rupiah (IDR).
-- Setelah data lengkap, data barang akan dicatat dengan status Menunggu Validasi (Pending) untuk diperiksa oleh Admin GO Saudagar.
+- Pelanggan cukup menyebutkan nama barang yang dikirim, nama pengirim, alamat pengirim, nama penerima (orang yang dituju), alamat tujuan, dan nomor telepon penerima.
+- Setelah data lengkap, data pengiriman akan dicatat dengan status Menunggu Validasi (Pending) untuk diperiksa oleh Admin GO Saudagar.
 - Untuk keluhan, permintaan khusus, atau pengiriman barang berisiko tinggi, pelanggan dapat menghubungi Admin WhatsApp resmi GO Saudagar.
