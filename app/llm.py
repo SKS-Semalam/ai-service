@@ -1,7 +1,9 @@
 from dataclasses import dataclass, field
 import json
+import time
 from typing import Any, Literal, Protocol
-from pydantic import BaseModel, ValidationError
+import httpx
+from pydantic import BaseModel, ValidationError, model_validator
 
 from app.config import Settings
 from app.schemas import ItemDraft, ItemExtracted
@@ -57,12 +59,43 @@ class LLMProvider(Protocol):
     def generate(self, message: str, history: list[dict], pending_items: list[dict], rag_context: list[str]) -> LLMOutput: ...
 
 
+_VALID_INTENTS = {"faq", "order", "escalation", "out_of_context", "greeting", "other"}
+_VALID_ESCALATIONS = {"complaint", "special_request", "dangerous_goods"}
+
+
 class _StructuredSchema(BaseModel):
     reply: str
     intent: Literal["faq", "order", "escalation", "out_of_context", "greeting", "other"]
     items: list[ItemDraft] = []
     escalate: bool = False
     escalation_reason: Literal["complaint", "special_request", "dangerous_goods"] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_enums(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        intent = str(out.get("intent", "other")).strip().lower()
+        if intent not in _VALID_INTENTS:
+            if intent in _VALID_ESCALATIONS:
+                out.setdefault("escalation_reason", intent)
+                out["escalate"] = True
+                intent = "escalation"
+            else:
+                intent = "other"
+        out["intent"] = intent
+
+        reason = out.get("escalation_reason")
+        if reason is not None and reason not in _VALID_ESCALATIONS:
+            r_low = str(reason).lower()
+            if any(k in r_low for k in ("baterai", "lithium", "bahaya", "larang", "dangerous", "aerosol", "senjata")):
+                out["escalation_reason"] = "dangerous_goods"
+            elif any(k in r_low for k in ("komplain", "rusak", "kecewa", "keluh", "complaint")):
+                out["escalation_reason"] = "complaint"
+            else:
+                out["escalation_reason"] = "special_request" if out.get("escalate") else None
+        return out
 
 
 def build_prompt(message: str, history: list[dict], pending_items: list[dict], rag_context: list[str]) -> str:
@@ -77,6 +110,19 @@ def build_prompt(message: str, history: list[dict], pending_items: list[dict], r
     return "\n\n".join(parts)
 
 
+def _strip_json_fences(raw: str) -> str:
+    """Remove optional markdown code fences around JSON output."""
+    text = raw.strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        text = "\n".join(lines).strip()
+    return text
+
+
 def _classify_error(exc: Exception) -> Exception:
     msg = str(exc).lower()
     if isinstance(exc, TimeoutError) or "timeout" in msg:
@@ -84,6 +130,113 @@ def _classify_error(exc: Exception) -> Exception:
     if "429" in msg or "resource_exhausted" in msg or "quota" in msg or "rate_limit" in msg:
         return RateLimitedError(str(exc))
     return LLMUpstreamError(str(exc))
+
+
+def _parse_ninerouter_response(resp: httpx.Response, fallback_model: str) -> tuple[str, str]:
+    """Extract (content, model_name) from either JSON or SSE text/event-stream response."""
+    content_type = resp.headers.get("content-type", "").lower()
+    if "text/event-stream" not in content_type and not resp.text.lstrip().startswith("data:"):
+        data = resp.json()
+        return data["choices"][0]["message"]["content"] or "{}", data.get("model") or fallback_model
+
+    chunks: list[str] = []
+    actual_model = fallback_model
+    for line in resp.text.splitlines():
+        line = line.strip()
+        if not line.startswith("data:"):
+            continue
+        payload_str = line[5:].strip()
+        if not payload_str or payload_str == "[DONE]":
+            continue
+        chunk = json.loads(payload_str)
+        actual_model = chunk.get("model") or actual_model
+        delta = (chunk.get("choices") or [{}])[0].get("delta") or {}
+        if "content" in delta and delta["content"]:
+            chunks.append(delta["content"])
+    return "".join(chunks) or "{}", actual_model
+
+
+class NineRouterProvider:
+    """OpenAI-compatible provider for 9Router."""
+
+    def __init__(
+        self,
+        api_key: str,
+        base_url: str = "http://localhost:20128/v1",
+        model: str = "gemini/gemini-2.5-flash",
+        timeout: float = 20.0,
+        max_retries: int = 1,
+        retry_delay: float = 0.8,
+    ):
+        self._api_key = api_key
+        self._base_url = base_url.rstrip("/")
+        self._model = model
+        self._timeout = timeout
+        self._max_retries = max_retries
+        self._retry_delay = retry_delay
+
+    def _call_once(self, message: str, history: list[dict], pending_items: list[dict], rag_context: list[str]) -> LLMOutput:
+        hint = (
+            '\n\nWAJIB: Balas HANYA dengan satu objek JSON valid tanpa teks tambahan atau markdown.\n'
+            'Nilai "intent" HARUS salah satu dari: "faq", "order", "escalation", "out_of_context", "greeting", "other".\n'
+            'Nilai "escalation_reason" HARUS null atau salah satu dari: "complaint", "special_request", "dangerous_goods".\n'
+            'Contoh: {"reply":"...","intent":"order","items":[{"nama_barang":"...","nama_pengirim":"...","alamat_pengirim":"...","nama_penerima":"...","alamat_tujuan":"...","no_telp_penerima":"..."}],"escalate":false,"escalation_reason":null}'
+        )
+        try:
+            resp = httpx.post(
+                f"{self._base_url}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {self._api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": self._model,
+                    "stream": False,
+                    "temperature": 0.0,
+                    "response_format": {"type": "json_object"},
+                    "messages": [
+                        {"role": "system", "content": SYSTEM_PROMPT + hint},
+                        {"role": "user", "content": build_prompt(message, history, pending_items, rag_context)},
+                    ],
+                },
+                timeout=self._timeout,
+            )
+            if resp.status_code == 429:
+                raise RateLimitedError("9Router rate limited (429).")
+            if resp.status_code >= 400:
+                raise LLMUpstreamError(f"9Router HTTP {resp.status_code}: {resp.text[:200]}")
+
+            raw_text, actual_model = _parse_ninerouter_response(resp, self._model)
+            raw_content = _strip_json_fences(raw_text)
+            parsed = _StructuredSchema.model_validate_json(raw_content)
+            return LLMOutput(
+                reply=parsed.reply,
+                intent=parsed.intent,
+                items=[i.model_dump() for i in parsed.items],
+                escalate=parsed.escalate,
+                escalation_reason=parsed.escalation_reason,
+                model=actual_model,
+            )
+        except (RateLimitedError, LLMTimeoutError, LLMUpstreamError):
+            raise
+        except httpx.TimeoutException as exc:
+            raise LLMTimeoutError("9Router request timed out.") from exc
+        except Exception as exc:
+            raise _classify_error(exc) from exc
+
+    def generate(self, message: str, history: list[dict], pending_items: list[dict], rag_context: list[str]) -> LLMOutput:
+        if not self._api_key:
+            raise LLMUpstreamError("NINEROUTER_API_KEY belum dikonfigurasi.")
+
+        last_exc: Exception | None = None
+        for attempt in range(self._max_retries + 1):
+            try:
+                return self._call_once(message, history, pending_items, rag_context)
+            except (RateLimitedError, LLMUpstreamError) as exc:
+                last_exc = exc
+                if attempt < self._max_retries and self._retry_delay > 0:
+                    time.sleep(self._retry_delay)
+        raise last_exc  # type: ignore[misc]
 
 
 class GeminiProvider:
@@ -163,9 +316,23 @@ class LLMRouter:
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "LLMRouter":
+        groq = (
+            GroqProvider(settings.groq_api_key, settings.groq_model, settings.llm_timeout_seconds)
+            if settings.groq_api_key
+            else None
+        )
+        if settings.ninerouter_api_key:
+            primary = NineRouterProvider(
+                api_key=settings.ninerouter_api_key,
+                base_url=settings.ninerouter_base_url,
+                model=settings.ninerouter_model,
+                timeout=settings.llm_timeout_seconds,
+            )
+            fallback = GeminiProvider(settings.gemini_api_key, settings.gemini_model) if settings.gemini_api_key else groq
+            return cls(primary=primary, fallback=fallback)
+
         primary = GeminiProvider(settings.gemini_api_key, settings.gemini_model)
-        fallback = GroqProvider(settings.groq_api_key, settings.groq_model, settings.llm_timeout_seconds) if settings.groq_api_key else None
-        return cls(primary=primary, fallback=fallback)
+        return cls(primary=primary, fallback=groq)
 
     def generate(self, message: str, history: list[dict], pending_items: list[dict], rag_context: list[str]) -> LLMOutput:
         try:

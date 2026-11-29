@@ -64,7 +64,7 @@ def create_app(llm_router: LLMRouter | None = None, retriever: CorpusRetriever |
 
     @app.get("/health", tags=["Health"])
     def health(cfg: Settings = Depends(get_settings)) -> dict:
-        llm_ok = "ok" if cfg.gemini_api_key or cfg.groq_api_key else "degraded"
+        llm_ok = "ok" if (cfg.ninerouter_api_key or cfg.gemini_api_key or cfg.groq_api_key) else "degraded"
         return {"status": "ok", "llm": llm_ok, "ml_model": "ok", "model_version": cfg.ml_model_version}
 
     @app.post("/chat", response_model=ChatResponse, tags=["Gen AI"], dependencies=[Depends(verify_internal_key)])

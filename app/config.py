@@ -4,6 +4,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     internal_api_key: str = "test-internal-key"
+    ninerouter_api_key: str = ""
+    ninerouter_base_url: str = "http://localhost:20128/v1"
+    ninerouter_model: str = "gemini/gemini-2.5-flash"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     groq_api_key: str = ""

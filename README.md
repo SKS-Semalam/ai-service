@@ -20,7 +20,7 @@ Layanan `ai-service` bertugas memproses pesan teks pelanggan WhatsApp (yang dite
    - `no_telp_penerima` (nomor telepon penerima)
    Jika ada data yang belum lengkap, layanan mengembalikan `missing_fields` + `partial_items` agar bot menanyakan kekurangannya.
 4. **Eskalasi & Scoring Risiko:** Menandai keluhan/permintaan khusus/barang berbahaya (`escalate = true`) serta menyediakan endpoint `POST /predict-risk` untuk penilaian tingkat risiko barang.
-5. **Fallback LLM:** Menggunakan **Google Gemini API** sebagai provider utama dan otomatis beralih ke **Groq API** saat terkena limit (`429`), timeout, atau gangguan upstream.
+5. **Provider LLM (9Router + Fallback):** Menggunakan **9Router** (`NineRouterProvider`, OpenAI-compatible) sebagai provider utama jika `NINEROUTER_API_KEY` diisi, dengan fallback otomatis ke **Google Gemini API** atau **Groq API** saat terkena limit (`429`), timeout, atau gangguan upstream.
 
 ---
 
@@ -104,10 +104,10 @@ copy .env.example .env
 
 Variabel utama di `.env`:
 - `INTERNAL_API_KEY`: Kunci rahasia bersama antara Express Backend dan FastAPI (`X-Internal-Key`).
-- `GEMINI_API_KEY`: API Key Google AI Studio (provider LLM utama).
-- `GEMINI_MODEL`: Default `gemini-2.5-flash`.
-- `GROQ_API_KEY`: API Key Groq (provider LLM cadangan/fallback).
-- `GROQ_MODEL`: Default `llama-3.3-70b-versatile`.
+- `NINEROUTER_API_KEY`: API Key dari dashboard 9Router (jika diisi, otomatis dipakai sebagai provider LLM utama).
+- `NINEROUTER_BASE_URL`: Endpoint OpenAI-compatible 9Router (default lokal: `http://localhost:20128/v1`).
+- `NINEROUTER_MODEL`: Nama model/combo di 9Router (default: `gemini/gemini-2.5-flash`).
+- `GEMINI_API_KEY` / `GROQ_API_KEY`: Opsional sebagai provider langsung atau cadangan (*fallback*) jika 9Router limit/error.
 - `ML_MODEL_VERSION`: Versi model risiko (default `rf-v1`).
 
 ---
