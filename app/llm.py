@@ -95,6 +95,12 @@ class _StructuredSchema(BaseModel):
                 out["escalation_reason"] = "complaint"
             else:
                 out["escalation_reason"] = "special_request" if out.get("escalate") else None
+
+        items = out.get("items")
+        if items is None:
+            out["items"] = []
+        elif isinstance(items, dict):
+            out["items"] = [items] if any(v is not None for v in items.values()) else []
         return out
 
 
@@ -240,7 +246,7 @@ class NineRouterProvider:
 
 
 class GeminiProvider:
-    def __init__(self, api_key: str, model: str = "gemini-2.5-flash"):
+    def __init__(self, api_key: str, model: str = "gemini-3.5-flash-lite"):
         self._api_key = api_key
         self._model = model
 
@@ -251,7 +257,8 @@ class GeminiProvider:
         from google.genai import types
 
         try:
-            resp = genai.Client(api_key=self._api_key).models.generate_content(
+            client = genai.Client(api_key=self._api_key)
+            resp = client.models.generate_content(
                 model=self._model,
                 contents=build_prompt(message, history, pending_items, rag_context),
                 config=types.GenerateContentConfig(
@@ -261,7 +268,7 @@ class GeminiProvider:
                     temperature=0.0,
                 ),
             )
-            parsed = getattr(resp, "parsed", None) or _StructuredSchema.model_validate_json(resp.text)
+            parsed = getattr(resp, "parsed", None) or _StructuredSchema.model_validate_json(_strip_json_fences(resp.text or "{}"))
             return LLMOutput(
                 reply=parsed.reply,
                 intent=parsed.intent,
@@ -275,7 +282,7 @@ class GeminiProvider:
 
 
 class GroqProvider:
-    def __init__(self, api_key: str, model: str = "llama-3.3-70b-versatile", timeout: float = 20.0):
+    def __init__(self, api_key: str, model: str = "openai/gpt-oss-20b", timeout: float = 20.0):
         self._api_key = api_key
         self._model = model
         self._timeout = timeout
@@ -285,9 +292,15 @@ class GroqProvider:
             raise LLMUpstreamError("GROQ_API_KEY belum dikonfigurasi.")
         from groq import Groq
 
-        hint = "\nKembalikan JSON dengan kunci: reply, intent, items, escalate, escalation_reason."
+        hint = (
+            '\n\nWAJIB: Balas HANYA dengan satu objek JSON valid tanpa teks tambahan.\n'
+            'Nilai "intent" HARUS salah satu dari: "faq", "order", "escalation", "out_of_context", "greeting", "other".\n'
+            'Nilai "escalation_reason" HARUS null atau salah satu dari: "complaint", "special_request", "dangerous_goods".\n'
+            'Kunci wajib: reply, intent, items, escalate, escalation_reason.'
+        )
         try:
-            comp = Groq(api_key=self._api_key, timeout=self._timeout).chat.completions.create(
+            client = Groq(api_key=self._api_key, timeout=self._timeout)
+            comp = client.chat.completions.create(
                 model=self._model,
                 temperature=0.0,
                 response_format={"type": "json_object"},
@@ -296,7 +309,7 @@ class GroqProvider:
                     {"role": "user", "content": build_prompt(message, history, pending_items, rag_context)},
                 ],
             )
-            parsed = _StructuredSchema.model_validate_json(comp.choices[0].message.content or "{}")
+            parsed = _StructuredSchema.model_validate_json(_strip_json_fences(comp.choices[0].message.content or "{}"))
             return LLMOutput(
                 reply=parsed.reply,
                 intent=parsed.intent,
@@ -310,37 +323,47 @@ class GroqProvider:
 
 
 class LLMRouter:
-    def __init__(self, primary: LLMProvider, fallback: LLMProvider | None = None):
-        self.primary = primary
-        self.fallback = fallback
+    def __init__(
+        self,
+        primary: LLMProvider | None = None,
+        fallback: LLMProvider | None = None,
+        providers: list[LLMProvider] | None = None,
+    ):
+        if providers is not None:
+            self.providers = list(providers)
+        else:
+            self.providers = [p for p in (primary, fallback) if p is not None]
+        self.primary = self.providers[0] if self.providers else None
+        self.fallback = self.providers[1] if len(self.providers) > 1 else None
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "LLMRouter":
-        groq = (
-            GroqProvider(settings.groq_api_key, settings.groq_model, settings.llm_timeout_seconds)
-            if settings.groq_api_key
-            else None
-        )
+        chain: list[LLMProvider] = []
         if settings.ninerouter_api_key:
-            primary = NineRouterProvider(
-                api_key=settings.ninerouter_api_key,
-                base_url=settings.ninerouter_base_url,
-                model=settings.ninerouter_model,
-                timeout=settings.llm_timeout_seconds,
+            chain.append(
+                NineRouterProvider(
+                    api_key=settings.ninerouter_api_key,
+                    base_url=settings.ninerouter_base_url,
+                    model=settings.ninerouter_model,
+                    timeout=settings.llm_timeout_seconds,
+                )
             )
-            fallback = GeminiProvider(settings.gemini_api_key, settings.gemini_model) if settings.gemini_api_key else groq
-            return cls(primary=primary, fallback=fallback)
-
-        primary = GeminiProvider(settings.gemini_api_key, settings.gemini_model)
-        return cls(primary=primary, fallback=groq)
+        if settings.gemini_api_key or not chain:
+            chain.append(GeminiProvider(settings.gemini_api_key, settings.gemini_model))
+        if settings.groq_api_key:
+            chain.append(GroqProvider(settings.groq_api_key, settings.groq_model, settings.llm_timeout_seconds))
+        return cls(providers=chain)
 
     def generate(self, message: str, history: list[dict], pending_items: list[dict], rag_context: list[str]) -> LLMOutput:
-        try:
-            return self.primary.generate(message, history, pending_items, rag_context)
-        except (RateLimitedError, LLMTimeoutError, LLMUpstreamError):
-            if self.fallback is None:
-                raise
-            return self.fallback.generate(message, history, pending_items, rag_context)
+        if not self.providers:
+            raise LLMUpstreamError("Tidak ada penyedia LLM yang terkonfigurasi.")
+        last_exc: Exception | None = None
+        for provider in self.providers:
+            try:
+                return provider.generate(message, history, pending_items, rag_context)
+            except (RateLimitedError, LLMTimeoutError, LLMUpstreamError) as exc:
+                last_exc = exc
+        raise last_exc  # type: ignore[misc]
 
 
 def partition_items(raw_items: list[dict]) -> tuple[list[ItemExtracted], list[ItemDraft], list[str]]:

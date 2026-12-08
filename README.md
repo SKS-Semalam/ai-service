@@ -4,9 +4,13 @@ Layanan inferensi berbasis **FastAPI (Python)** untuk proyek capstone **GO Sauda
 
 ---
 
-## 1. Masalah & Tujuan Layanan
+## 1. Masalah, Pengguna Sasaran, & Tujuan Layanan
 
-Admin GO Saudagar sebelumnya menginput rincian pengiriman pelanggan dan memeriksa kelayakan kepabeanan secara manual, yang lambat dan berisiko meloloskan barang terlarang/berbahaya.
+**Pengguna sasaran:**
+- **Admin GO Saudagar:** memeriksa, memvalidasi, dan mengekspor manifes barang kiriman di dasbor web.
+- **Pelanggan (diaspora Indonesia & klien UMKM):** berinteraksi langsung via WhatsApp untuk tanya-jawab pengiriman dan mencatat pesanan.
+
+Admin GO Saudagar sebelumnya menginput rincian pengiriman pelanggan dan memeriksa kelayakan kepabeanan secara manual (menyalin chat WhatsApp satu per satu ke spreadsheet), yang lambat dan berisiko meloloskan barang terlarang/berbahaya.
 
 Layanan `ai-service` bertugas memproses pesan teks pelanggan WhatsApp (yang diteruskan oleh Backend Express.js) untuk:
 1. **Guardrail:** Menolak pertanyaan di luar topik jastip/kargo secara sopan (`out_of_context`).
@@ -160,9 +164,17 @@ curl -X POST "http://localhost:8000/chat" \
 
 ## 5. Preprocessing & RAG Korpus
 
-### Preprocessing (`app/preprocess.py`)
+### Preprocessing (`app/preprocess.py` & `app/risk.py`)
 - **Normalisasi Teks (`normalize_text`):** Merapikan spasi dan memperluas singkatan umum (`brg` → `barang`, `almt` → `alamat`, `pngrm` → `pengirim`, `pnrm` → `penerima`) **tanpa menghapus nomor telepon** agar `no_telp_penerima` dapat diekstrak dengan utuh.
 - **Masking PII untuk Log (`mask_pii`):** Helper untuk menyensor nomor HP (`+628...`, `08...`) menjadi `[PHONE]` saat menyimpan log atau membuat dataset anonim.
+- **Pembentukan Fitur ML (`build_feature_text`):** Menggabungkan `nama_barang`, `kategori`, dan `negara_tujuan` dalam format huruf kecil untuk `TfidfVectorizer`.
+
+Contoh hasil preprocessing:
+| Fungsi | Input Sebelum | Output Sesudah |
+|---|---|---|
+| `normalize_text()` | `"mau kirim brg ke korea, almt tujuan Seoul, pnrm Budi"` | `"mau kirim barang ke korea, alamat tujuan Seoul, penerima Budi"` |
+| `mask_pii()` | `"Hubungi +6281234561234"` | `"Hubungi [PHONE]"` |
+| `build_feature_text()` | `("Baterai lithium cair", "Elektronik", "KR")` | `"baterai lithium cair elektronik kr"` |
 
 ### Korpus RAG (`app/corpus/`)
 Menggunakan retriever TF-IDF ringan (`app/rag.py`) agar cold start cepat dan hemat memori saat deploy:
@@ -186,12 +198,53 @@ cd ai-service
 pytest --cov=app --cov-report=term-missing
 ```
 
-Hasil pengujian lokal terakhir (menggunakan stub `LLMProvider` untuk endpoint `/chat` dan `/extract`):
-- **39 passed, 0 failed** (`83%` coverage)
+Hasil pengujian lokal terakhir (`pytest --cov=app --cov-report=term-missing`):
+- **60 passed, 0 failed** (`85%` coverage)
 - **12 skenario guardrail `out_of_context`** tersedia di `tests/data/guardrail.json` (Kuliner, Politik, Pemrograman, Medis, Finansial, Obrolan umum, Manipulasi prompt, Pembocoran prompt, Olahraga, Hiburan, Akademik, Cuaca).
 
-### Tabel Perbandingan Model / Prompt *(diisi saat evaluasi live dengan API Key)*
+### Tabel Perbandingan Model Intent Classifier (`POST /chat` Hybrid — Main Quest D4 & D19)
+Dilatih menggunakan notebook [train_intent_model.ipynb](file:///Users/dzeo/Downloads/asah/notebooks/train_intent_model.ipynb) pada **360 baris** kalimat unik beragam (tanpa duplikasi template) untuk 6 kelas (`order`, `faq`, `escalation`, `out_of_context`, `greeting`, `other`):
+
+| Model | Versi | Train Macro-F1 | Test Macro-F1 | Overfit Gap | 5-Fold CV Macro-F1 | Status |
+|---|---|---|---|---|---|---|
+| **LogisticRegression** | `intent-lr-v1` | `0.9827` | **`0.9588`** | **`0.0239`** | `0.9031 ± 0.0261` | **Dipilih** |
+| MultinomialNB | `intent-nb-v1` | `0.9827` | `0.9304` | `0.0523` | `0.9194 ± 0.0164` | Kandidat |
+| RandomForest | `intent-rf-v1` | `0.9616` | `0.8046` | `0.1570` | `0.8186 ± 0.0413` | Kandidat |
+
+Alur Hybrid di `POST /chat` ([main.py](file:///Users/dzeo/Downloads/asah/ai-service/app/main.py) + [intent.py](file:///Users/dzeo/Downloads/asah/ai-service/app/intent.py)):
+- `out_of_context` & `greeting` dengan confidence `≥ 0.40` langsung ditangani instan oleh model lokal (hemat kuota LLM).
+- `order`, `faq`, `escalation`, pesan dengan `pending_items` aktif, atau confidence `< 0.40` diteruskan ke LLM (`9Router` / Gemini / Groq) agar balasan tetap natural, kontekstual (RAG), dan akurat mengekstrak 6 field pengiriman.
+
+### Tabel Perbandingan Model ML Deteksi Barang Terlarang (`POST /predict-risk`)
+Dilatih menggunakan notebook [train_risk_model.ipynb](file:///Users/dzeo/Downloads/asah/notebooks/train_risk_model.ipynb) (Jupyter / Google Colab) pada **1.560 baris** dataset mengacu regulasi nyata KCS/APQA, JKDM/NPRA, IATA DGR, serta daftar kurir DHL/FedEx/Pos Indonesia (`train=1.248`, `test=312`, *stratified split*):
+
+| Model | Versi | F1-Score | Overfit Gap | 5-Fold CV F1 | Precision | Recall (Berbahaya) | ROC-AUC | Status |
+|---|---|---|---|---|---|---|---|---|
+| **LogisticRegression** | `lr-v1` | **0.9932** | **0.0009** | `0.9878 ± 0.0059` | 0.9932 | 0.9932 | 0.9992 | **Dipilih** |
+| MultinomialNB | `nb-v1` | 0.9932 | 0.0000 | `0.9912 ± 0.0046` | 0.9932 | 0.9932 | 0.9998 | Kandidat |
+| RandomForest | `rf-v1` | 0.9795 | 0.0095 | `0.9723 ± 0.0080` | 0.9862 | 0.9728 | 0.9971 | Kandidat |
+
+Untuk melatih ulang model setelah menambah data di `../data/dataset_barang_terlarang.csv`, jalankan notebook `../notebooks/train_risk_model.ipynb` (di Jupyter atau Google Colab) lalu simpan hasil `risk_model.joblib` dan `model_meta.json` ke `ai-service/app/models/`.
+
+### Tabel Perbandingan Model / Prompt LLM (`POST /chat`)
 | Konfigurasi | JSON Valid (%) | Akurasi Field (%) | Rata-rata Latensi (ms) | Catatan |
 |---|---|---|---|---|
 | Gemini (`gemini-2.5-flash`) | *belum diuji live* | *belum diuji live* | *belum diuji live* | Provider utama (structured output) |
 | Groq (`llama-3.3-70b-versatile`) | *belum diuji live* | *belum diuji live* | *belum diuji live* | Provider cadangan (fallback) |
+
+---
+
+## 7. Sumber Data, API, Pustaka, dan Artefak Model
+
+| Kategori | Nama / Sumber | Fungsi & Keterangan |
+|---|---|---|
+| **Dataset Barang Terlarang** | `data/dataset_barang_terlarang.csv` (1.560 baris, kurasi anonim) | Pelatihan model klasifikasi risiko barang; tanpa data pribadi pelanggan |
+| **Dataset Intent** | `data/dataset_intent.csv` (360 baris, kurasi anonim) | Pelatihan model klasifikasi 6 intent pesan WhatsApp; tanpa data pribadi pelanggan |
+| **Sumber Regulasi Publik** | Korea Customs Service (KCS) & APQA, Jabatan Kastam Diraja Malaysia (JKDM) & NPRA, IATA Dangerous Goods Regulations (DGR), daftar barang terlarang DHL/FedEx/Pos Indonesia | Acuan pelabelan dataset dan korpus RAG (`app/corpus/`) |
+| **API LLM** | Google Gemini API (`google-genai`), Groq API (`groq`), dan 9Router (gateway lokal saat development) | Q&A RAG, ekstraksi 6 field pengiriman, dan fallback otomatis |
+| **Pustaka Python** | `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, `scikit-learn`, `joblib`, `httpx`, `pytest`, `pytest-cov` | Web serving, validasi skema, pelatihan/inferensi ML, dan pengujian |
+| **Data Pribadi Pelanggan** | Tidak digunakan dalam dataset maupun repositori | Nomor HP hanya diproses sementara saat request dan tidak disimpan di repositori |
+
+### Tautan Unduh Model (Google Drive)
+- `intent_model.joblib` & `risk_model.joblib`: *(tambahkan tautan Google Drive dengan akses lihat & unduh untuk `capstone@student.devacademy.id` sebelum pengumpulan akhir)*
+

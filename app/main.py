@@ -6,10 +6,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.config import Settings, get_settings
+from app.intent import get_intent_thresholds, predict_intent
 from app.llm import LLMRouter, LLMTimeoutError, LLMUpstreamError, RateLimitedError, partition_items
 from app.preprocess import normalize_text
 from app.rag import CorpusRetriever
-from app.risk import predict_item_risk
+from app.risk import get_loaded_model_version, load_risk_model, predict_item_risk
 from app.schemas import ChatRequest, ChatResponse, ExtractRequest, ExtractResponse, PredictRiskRequest, PredictRiskResponse
 
 
@@ -65,7 +66,13 @@ def create_app(llm_router: LLMRouter | None = None, retriever: CorpusRetriever |
     @app.get("/health", tags=["Health"])
     def health(cfg: Settings = Depends(get_settings)) -> dict:
         llm_ok = "ok" if (cfg.ninerouter_api_key or cfg.gemini_api_key or cfg.groq_api_key) else "degraded"
-        return {"status": "ok", "llm": llm_ok, "ml_model": "ok", "model_version": cfg.ml_model_version}
+        ml_ok = "ok" if load_risk_model() is not None else "degraded"
+        return {
+            "status": "ok",
+            "llm": llm_ok,
+            "ml_model": ml_ok,
+            "model_version": get_loaded_model_version(cfg.ml_model_version),
+        }
 
     @app.post("/chat", response_model=ChatResponse, tags=["Gen AI"], dependencies=[Depends(verify_internal_key)])
     def chat(payload: ChatRequest) -> ChatResponse:
@@ -73,12 +80,33 @@ def create_app(llm_router: LLMRouter | None = None, retriever: CorpusRetriever |
         msg = normalize_text(payload.message)
         history = [{"role": m.role, "content": normalize_text(m.content)} for m in payload.history]
         pending = [p.model_dump() for p in payload.pending_items]
-        rag_ctx = [f"[{c.source}]\n{c.content}" for c in rag.retrieve(msg, top_k=3)]
 
+        bypass_th, specialist_th = get_intent_thresholds()
+        pred_intent, conf, intent_ver = ("order", 1.0, "pending") if pending else predict_intent(msg)
+        if not pending and conf >= bypass_th:
+            if pred_intent == "out_of_context":
+                return ChatResponse(
+                    reply="Maaf Kak, saya hanya dapat membantu seputar layanan jastip dan pengiriman kargo internasional GO Saudagar (Indonesia ke Korea Selatan & Malaysia). Ada yang bisa kami bantu terkait pengiriman barang?",
+                    intent="out_of_context",
+                    model=intent_ver,
+                    latency_ms=int((time.perf_counter() - started) * 1000),
+                )
+            if pred_intent == "greeting":
+                return ChatResponse(
+                    reply="Halo Kak! Selamat datang di GO Saudagar. Ada yang bisa kami bantu terkait pengiriman kargo atau jastip ke Korea Selatan dan Malaysia?",
+                    intent="greeting",
+                    model=intent_ver,
+                    latency_ms=int((time.perf_counter() - started) * 1000),
+                )
+
+        rag_ctx = [f"[{c.source}]\n{c.content}" for c in rag.retrieve(msg, top_k=3)]
         out = router_llm.generate(msg, history, pending, rag_ctx)
         extracted, partial, missing = partition_items(out.items)
         if out.intent == "out_of_context":
             extracted, partial, missing = [], [], []
+
+        escalate = out.escalate or (not pending and conf >= specialist_th and pred_intent == "escalation")
+        escalation_reason = out.escalation_reason or ("complaint" if escalate else None)
 
         return ChatResponse(
             reply=out.reply,
@@ -86,8 +114,8 @@ def create_app(llm_router: LLMRouter | None = None, retriever: CorpusRetriever |
             extracted_items=extracted,
             missing_fields=missing,
             partial_items=partial or None,
-            escalate=out.escalate,
-            escalation_reason=out.escalation_reason,
+            escalate=escalate,
+            escalation_reason=escalation_reason,
             model=out.model,
             latency_ms=int((time.perf_counter() - started) * 1000),
         )
@@ -100,7 +128,10 @@ def create_app(llm_router: LLMRouter | None = None, retriever: CorpusRetriever |
 
     @app.post("/predict-risk", response_model=PredictRiskResponse, tags=["ML Risk"], dependencies=[Depends(verify_internal_key)])
     def predict_risk(payload: PredictRiskRequest, cfg: Settings = Depends(get_settings)) -> PredictRiskResponse:
-        return predict_item_risk(payload, model_version=cfg.ml_model_version)
+        try:
+            return predict_item_risk(payload, model_version=cfg.ml_model_version)
+        except RuntimeError as exc:
+            raise APIError(503, "MODEL_NOT_READY", "Model deteksi risiko belum siap.") from exc
 
     return app
 

@@ -8,9 +8,9 @@ class Settings(BaseSettings):
     ninerouter_base_url: str = "http://localhost:20128/v1"
     ninerouter_model: str = "gemini/gemini-2.5-flash"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-20b"
     llm_timeout_seconds: float = 20.0
     ml_model_version: str = "rf-v1"
 

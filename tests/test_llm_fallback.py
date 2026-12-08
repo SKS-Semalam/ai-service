@@ -4,6 +4,8 @@ from app.config import Settings
 from app.llm import (
     LLMProvider,
     LLMRouter,
+    GeminiProvider,
+    GroqProvider,
     LLMOutput,
     NineRouterProvider,
     RateLimitedError,
@@ -157,8 +159,26 @@ def test_llm_router_from_settings_selects_ninerouter_as_primary():
         ninerouter_api_key="nr-key",
         ninerouter_base_url="http://localhost:20128/v1",
         ninerouter_model="gemini/gemini-2.5-flash",
+        gemini_api_key="gem-key",
         groq_api_key="groq-key",
     )
     router = LLMRouter.from_settings(settings)
     assert isinstance(router.primary, NineRouterProvider)
-    assert router.fallback is not None
+    assert len(router.providers) == 3
+    assert isinstance(router.providers[1], GeminiProvider)
+    assert isinstance(router.providers[2], GroqProvider)
+
+
+def test_llm_router_3_tier_chain_falls_back_to_third_provider():
+    class FailProvider:
+        def generate(self, message, history, pending_items, rag_context):
+            raise LLMUpstreamError("down")
+
+    class ThirdProvider:
+        def generate(self, message, history, pending_items, rag_context):
+            return LLMOutput(reply="Dari Groq", intent="faq", items=[], escalate=False, model="openai/gpt-oss-20b")
+
+    router = LLMRouter(providers=[FailProvider(), FailProvider(), ThirdProvider()])
+    out = router.generate("halo", [], [], [])
+    assert out.reply == "Dari Groq"
+    assert out.model == "openai/gpt-oss-20b"
