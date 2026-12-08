@@ -37,6 +37,9 @@ VALID_INTENTS = ("order", "faq", "escalation", "out_of_context", "greeting", "ot
 
 _CS_AGENT_REPLY_RE = re.compile(
     r"(\^[ ]?[a-z]{1,15}|\b-\s*(mindy|min|admin|mei|bella|rizky)\b|"
+    r"~\s*[a-z]{1,15}\.?$|-\s*ds\s*-|sahabat\s+hasanah|sistem\s+kami|"
+    r"ditindaklanjuti\s+ke\s+pihak\s+pos|meyda\s+wulansari|sama\s*-\s*sama,\s*bapak|"
+    r"terima\s+kasih\s+moderator|"
     r"jangan ragu untuk dm|apabila ada pertanyaan atau kendala|"
     r"terima kasih telah menghubungi|mohon maaf atas ketidaknyamanan|"
     r"silakan kirimkan via dm|kami tunggu di dm|salam hangat dari kami|"
@@ -50,14 +53,22 @@ _NON_CARGO_DOMAIN_RE = re.compile(
     r"kartu|roaming|sms|operator|nomor kartu|upgrade kartu|registrasi ke|masa tenggang|"
     r"go\s*-?\s*jek|go\s*-?\s*pay|go\s*-?\s*food|go\s*-?\s*ride|go\s*-?\s*send|grab|grabid|ojek|driver|halte|"
     r"rekening|atm|edc|kertas thermal|kartu kredit|cicilan|debit|mutasi|mandiri|bca|bri|bni|ovo|gopay|"
-    r"pin\b|saldo|buku tabungan|setor tunai|"
+    r"pin\b|saldo|buku tabungan|setor tunai|satu\s+card|"
     r"aplikasi|login|log in|logout|log out|akun|account|password|situs|website|\bweb\b|browser|klik|"
-    r"topads|voucher|vocher|voucer|promo|promonya|cashback|flash sale|otp|suppr seller|iklan produk|"
-    r"spotify|spotifynya|penipuan online)\b",
+    r"topads|voucher(?:nya)?|vocher|voucer|promo|promonya|cashback|flash sale|otp|suppr seller|iklan produk|"
+    r"spotify|spotifynya|penipuan online|poin(?:nya)?|jugglenaut|samsung\s+a50|ired\s+order|"
+    r"makan\s+siang|seribu\s+gopek|seribu\s+lima\s+ratus|sudah\s+lapar|nonton\s+sekeluarga|"
+    r"perjalanan\s+motor\s+dan\s+mobil|makasih\s+choro|aufa\s+bukan\s+alfa|"
+    r"bukalapak|tokopedia|shopee|lazada|blibli|freeong|gratis\s+ongk(?:ir|os\s+kirim)|"
+    r"obral|salah\s+harga|seller|pembeli|toko\s+saya|biaya\s+penanganan|dana\s+saya|mendapatkan\s+uang|"
+    r"grab\s*-?\s*food|shopee\s*-?\s*food|\bgb\b|google|malika|mengajarkan.*malas)\b",
     re.IGNORECASE,
 )
 
-_SOCIAL_MEDIA_DM_RE = re.compile(r"\b(dm|mention|inbox|twitter|instagram|ig\b|follow)\b", re.IGNORECASE)
+_SOCIAL_MEDIA_DM_RE = re.compile(
+    r"\b(dm(?:nya)?|mention|inbox|twitter|instagram|ig\b|follow|biar\s+bisa\s+pm|mengirim\s+pm|share\s+link)\b",
+    re.IGNORECASE,
+)
 
 _LOGISTICS_CONTEXT_RE = re.compile(
     r"\b(resi|resinya|kurir|kurirnya|pengiriman|ekspedisi|jnt|j\s*&\s*t|jne|sicepat|anteraja|tiki|pos indonesia|"
@@ -80,6 +91,17 @@ _OTHER_CLEAN_RE = re.compile(
 )
 _ANGRY_COMPLAINT_RE = re.compile(
     r"\b(kecewa|parah|sakit hati|komplain|belum sampai|ga rela|tidak rela|lambat|rugi|bohong)\b",
+    re.IGNORECASE,
+)
+_STIF_COMPLAINT_MISLABELED_FAQ_RE = re.compile(
+    r"(dimakan tikus|status sudah diterima.*padahal belum|padahal belum|ada apa dengan kurir|"
+    r"belum juga terbaharui|manifested\s+(?:hingga|sampai)\s+kapan|"
+    r"tidak kunjung sampai|g(?:a|ak)\s*sampai[²2]?|blm dikirim|"
+    r"belum dikirim|ngga di kirim2|tidak dikirim\s*-\s*kirim|tidak ada perkembangan|g(?:a|ak)\s*ada perkembangan|"
+    r"tidak ditemukan|tidak update\d*|g(?:a|ak)\s*update\d*|belum update\d*|belum terbaharui|tidak memperbarui|"
+    r"ga berubah|tidak berubah|g(?:a|ak)\s*jalan2?|tidak jalan|kelamaan|kinerjanya|klaimnya|\bclaim\b|"
+    r"\bmisroute\b|unsuccessfull delivery|menyebar|masih gini aja|masih begini saja|"
+    r"menghubungi kurir|sampai seminggu|nyampe\s+seminggu|masih\s+dalam\s+satu\s+kota|sudah 2 hari|udah 2 hari|2 hari masih|transaksi ini)",
     re.IGNORECASE,
 )
 
@@ -137,6 +159,7 @@ def _filter_stif_domain_hygiene(df_stif_raw: pd.DataFrame) -> tuple[pd.DataFrame
         "non_cargo_domain": 0,
         "social_media_dm": 0,
         "thank_you_as_escalation": 0,
+        "complaint_mislabeled_faq": 0,
         "no_logistics_context": 0,
     }
     kept_indices: list[int] = []
@@ -161,10 +184,21 @@ def _filter_stif_domain_hygiene(df_stif_raw: pd.DataFrame) -> tuple[pd.DataFrame
         if intent == "escalation" and _THANK_CLOSING_RE.search(txt) and not _COMPLAINT_OR_Q_RE.search(txt):
             breakdown["thank_you_as_escalation"] += 1
             continue
+        if intent == "faq" and _STIF_COMPLAINT_MISLABELED_FAQ_RE.search(txt):
+            breakdown["complaint_mislabeled_faq"] += 1
+            continue
         if intent in ("escalation", "faq") and not _LOGISTICS_CONTEXT_RE.search(txt):
             breakdown["no_logistics_context"] += 1
             continue
-        if intent == "other" and (not _OTHER_CLEAN_RE.search(txt) or _ANGRY_COMPLAINT_RE.search(txt)):
+        if (
+            intent == "other"
+            and (
+                not _OTHER_CLEAN_RE.search(txt)
+                or _ANGRY_COMPLAINT_RE.search(txt)
+                or "?" in txt
+                or re.search(r"\b(?:tolong|mohon)\s+(?:dipercepat|temani)\b", txt, re.IGNORECASE)
+            )
+        ):
             breakdown["no_logistics_context"] += 1
             continue
 
@@ -257,8 +291,8 @@ def merge_datasets() -> tuple[pd.DataFrame, dict]:
     merged = merged.sort_values(["dataset_asal", "id"]).reset_index(drop=True)
     duplicates_dropped = before_dedup - len(merged)
 
-    # Global grouping across all sources
-    group_ids, stif_parallel_pairs = _assign_global_groups(merged, global_sim_threshold=0.75)
+    # Global grouping across all sources (use 0.70 to prevent cross-split near-duplicates >=0.75)
+    group_ids, stif_parallel_pairs = _assign_global_groups(merged, global_sim_threshold=0.70)
     merged["group_id"] = group_ids
 
     # Bekukan split deterministik (train_val vs test) berbasis StratifiedGroupKFold

@@ -42,7 +42,7 @@ from sklearn.svm import LinearSVC
 from src.merge_data import ARTIFACTS_DIR, DATA_DIR, ROOT_DIR, VALID_INTENTS, merge_datasets
 
 RANDOM_STATE = 42
-MODEL_VERSION = "intent-v3"
+MODEL_VERSION = "intent-v6"
 MINORITY_INTENTS = ("order", "greeting", "out_of_context")
 PREPROCESS_SPEC = {"function": "src.preprocess.preprocess_text", "max_input_chars": 2000}
 
@@ -258,7 +258,7 @@ def _select_thresholds_from_oof(y_true: np.ndarray, y_pred: np.ndarray, conf: np
         prec = float((y_true[m] == y_pred[m]).mean()) if cnt > 0 else 0.0
         cov_pct = round(cnt / max(int(bypass_mask_cls.sum()), 1) * 100, 2)
         bypass_curve.append({"threshold": th, "count": cnt, "precision": round(prec, 4), "route_coverage_pct": cov_pct})
-        if selected_bypass is None and cnt >= 10 and prec >= 0.96:
+        if selected_bypass is None and cnt >= 10 and prec >= 0.985:
             selected_bypass = th
     if selected_bypass is None:
         selected_bypass = 0.75
@@ -283,7 +283,7 @@ def _select_thresholds_from_oof(y_true: np.ndarray, y_pred: np.ndarray, conf: np
     details = {
         "note": "Ambang ini adalah rekomendasi berbasis OOF untuk AI service; model_intent tidak melakukan routing.",
         "rule": {
-            "bypass": "smallest th >= 0.55 on OOF greeting/out_of_context with count >= 10 and precision >= 0.96 (fallback 0.75)",
+            "bypass": "smallest th >= 0.55 on OOF greeting/out_of_context with count >= 10 and precision >= 0.985 (fallback 0.75)",
             "route_specialist": "smallest th >= 0.45 on OOF all predictions with accuracy >= 0.88 (fallback 0.60)",
         },
         "selected": thresholds,
@@ -424,7 +424,7 @@ def run_training_pipeline(remake_merged: bool = True, verbose: bool = True) -> d
         param_grid={
             "features__char_tfidf__ngram_range": [(2, 5), (3, 5)],
             "features__char_tfidf__min_df": [1, 2],
-            "clf__estimator__C": [0.1, 0.25, 0.5, 1.0, 2.0],
+            "clf__estimator__C": [0.25, 0.5, 1.0, 1.5],
         },
         scoring="f1_macro",
         cv=inner_cv,
@@ -587,6 +587,7 @@ def run_training_pipeline(remake_merged: bool = True, verbose: bool = True) -> d
     # =========================================================================
     # 8. SIMPAN BUNDLE MODEL TERBAIK (atomik .joblib + .sha256) & METRIK
     # =========================================================================
+    # Omit volatile trained_at from the joblib bundle so repeated runs produce an identical SHA-256
     trained_at = datetime.now(timezone.utc).isoformat()
     model_path = ARTIFACTS_DIR / "intent_model.joblib"
     bundle = {
@@ -602,7 +603,6 @@ def run_training_pipeline(remake_merged: bool = True, verbose: bool = True) -> d
         "test_ece": test_comparison[best_name]["test_ece"],
         "sklearn_version": sklearn.__version__,
         "dataset_sha256": dataset_sha256,
-        "trained_at": trained_at,
         "selection_rule": selection_rule,
     }
     model_sha256 = save_intent_bundle(bundle, model_path)

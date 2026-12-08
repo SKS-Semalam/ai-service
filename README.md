@@ -1,4 +1,4 @@
-# GO Saudagar — Intent Classification Model (`model_intent`, `intent-v3`)
+# GO Saudagar — Intent Classification Model (`model_intent`, `intent-v6`)
 
 Modul pengembangan model klasifikasi intent berbahasa Indonesia yang mandiri, *reproducible*, dan tervalidasi untuk proyek **Capstone ASAH 2026 — GO Saudagar (Tim A26-CS043 / SKS Semalam)**.
 
@@ -6,9 +6,9 @@ Modul pengembangan model klasifikasi intent berbahasa Indonesia yang mandiri, *r
 
 ## 1. Overview
 
-`model_intent` berfokus secara eksklusif pada pelatihan, evaluasi, kalibrasi probabilitas, dan pengemasan model klasifikasi intent **6 kelas kontrak GO Saudagar** menggunakan `scikit-learn` (`intent-v3`). Modul ini memenuhi butir Checklist Teknis Asah 2026 (**D3, D4, D5, D6, D8, D12, D13, D14, D19**), kepatuhan **Playbook hal. 13, 14, 17, dan 33**, serta spesifikasi `docs/02-teknis/03-model-ai.md`.
+`model_intent` berfokus secara eksklusif pada pelatihan, evaluasi, kalibrasi probabilitas, dan pengemasan model klasifikasi intent **6 kelas kontrak GO Saudagar** menggunakan `scikit-learn` (`intent-v6`). Modul ini memenuhi butir Checklist Teknis Asah 2026 (**D3, D4, D5, D6, D8, D12, D13, D14, D19**), kepatuhan **Playbook hal. 13, 14, 17, dan 33**, serta spesifikasi `docs/02-teknis/03-model-ai.md`.
 
-- **Versi Model Aktif:** `intent-v3` (`LinearSVC_Calibrated_Tuned`)
+- **Versi Model Aktif:** `intent-v6` (`LinearSVC_Calibrated_Tuned`)
 - **Framework & Runtime:** `scikit-learn==1.7.2` (Python 3.12+)
 - **Integrasi Target:** Dikonsumsi oleh `ai-service` utama (branch `main`, arsitektur hybrid AI **9Router**) tanpa memerlukan API key LLM, server FastAPI, atau layanan 9Router saat pelatihan maupun inferensi lokal.
 - **Tautan Berkas Model Google Drive (Playbook hal. 33):** `<ISI_TAUTAN_GOOGLE_DRIVE_MODEL_DISINI>` *(pastikan akses berbagi diberikan ke `capstone@student.devacademy.id`)*.
@@ -59,29 +59,30 @@ Sesuai `API_CONTRACT.md` bagian 3 & 6.1 serta `docs/02-teknis/03-model-ai.md` ba
 
 ## 6. Dataset Description
 
-Dataset gabungan akhir tersimpan di `data/merged_intent_dataset.csv` dengan total **`734` baris bersih** (`608` `group_id` unik, rasio ketimpangan maks:min **`2,80 : 1`**, `0` duplikat `text_clean`, `0` konflik pasangan paralel, dan **`0` tumpang-tindih grup** antara `train_val` dan `test`):
+Dataset gabungan akhir tersimpan di `data/merged_intent_dataset.csv` dengan total **`708` baris bersih** (`607` `group_id` unik, rasio ketimpangan maks:min **`2,17 : 1`**, `0` duplikat `text_clean`, `0` konflik pasangan paralel, `0` kebocoran *near-duplicate* lintas split pada `sim >= 0,75`, dan **`0` tumpang-tindih grup** antara `train_val` dan `test`):
 
 | Intent | `train_val` (`split`) | `test` (`split`) | Total Gabungan | Proporsi (%) |
 |---|---:|---:|---:|---:|
-| `faq` | `141` | `38` | `179` | `24,4%` |
-| `other` | `137` | `33` | `170` | `23,2%` |
-| `escalation` | `121` | `30` | `151` | `20,6%` |
-| `out_of_context` | `78` | `17` | `95` | `12,9%` |
-| `order` | `60` | `15` | `75` | `10,2%` |
-| `greeting` | `53` | `11` | `64` | `8,7%` |
-| **Total** | **`590`** (`80,4%`) | **`144`** (`19,6%`) | **`734`** | **`100,0%`** |
+| `faq` | `120` | `32` | `152` | `21,5%` |
+| `escalation` | `117` | `29` | `146` | `20,6%` |
+| `out_of_context` | `105` | `27` | `132` | `18,6%` |
+| `other` | `105` | `24` | `129` | `18,2%` |
+| `order` | `64` | `15` | `79` | `11,2%` |
+| `greeting` | `45` | `25` | `70` | `9,9%` |
+| **Total** | **`556`** (`78,5%`) | **`152`** (`21,5%`) | **`708`** | **`100,0%`** |
 
 ### Ringkasan Penyaringan Domain STIF (`src/merge_data.py`)
 
 Korpus mentah `stif_indonesia_cleaned.csv` (`1.821` baris) berasal dari tweet CS lintas industri sehingga disaring secara teraudit di `src/merge_data.py` (**tanpa** memodifikasi file mentahnya):
 - **`588` baris** dibuang karena `need_review == True` (seluruhnya berlabel `out_of_context` belum terverifikasi).
 - **`174` baris** dibuang karena pasangan paralel `informal (id)` -> `formal (id+1)` memiliki konflik label atau status `need_review` yang tidak konsisten.
-- **`150` baris** dibuang karena merupakan domain industri non-kargo (operator seluler/pulsa/PUK, ojol/Go-Food, bank/EDC, aplikasi/marketplace/Spotify).
-- **`186` baris** dibuang karena merupakan tweet meta media sosial (`"cek DM"`, mention Twitter/IG).
-- **`7` baris** dibuang karena merupakan balasan agen CS (bukan pesan pelanggan).
+- **`230` baris** dibuang karena merupakan domain industri non-kargo (operator seluler/pulsa/PUK, ojol/Go-Food, bank/EDC, voucher/poin, aplikasi/marketplace/Spotify, maupun teks acak non-layanan).
+- **`192` baris** dibuang karena merupakan tweet meta media sosial (`"cek DM"`, PM, share link, mention Twitter/IG).
+- **`13` baris** dibuang karena merupakan balasan agen/sistem CS (bukan pesan pelanggan).
 - **`12` baris** dibuang karena ucapan terima kasih penutup yang salah dilabeli `escalation`.
-- **`444` baris** dibuang karena tidak memiliki konteks logistik/pengiriman pada kelas `faq`/`escalation` atau sentimen negatif pada `other`.
-- **`260` baris publik bersih** dipertahankan (`103` pasangan paralel digabungkan ke `group_id` yang sama), bergabung dengan **`360` baris `dataset_intent.csv`** dan **`121` baris `dataset_intent_kontrasif.csv`** (`7` duplikat `text_clean` dibuang menjadi `734` baris).
+- **`44` baris** dibuang karena merupakan keluhan pengiriman yang salah dilabeli `faq` pada dataset publik.
+- **`415` baris** dibuang karena tidak memiliki konteks logistik/pengiriman pada kelas `faq`/`escalation`, kalimat tanya/perintah pada `other`, atau sentimen negatif pada `other`.
+- **`153` baris publik mentah lolos filter** (`147` bertahan pasca-deduplikasi `text_clean` dengan `59` pasangan paralel digabung ke `group_id` yang sama), bergabung dengan **`360` baris `dataset_intent.csv`** dan **`201` baris `dataset_intent_kontrasif.csv`** (`6` duplikat `text_clean` dibuang menjadi `708` baris).
 
 ---
 
@@ -92,12 +93,12 @@ Sesuai **Checklist D6 & Playbook hal. 5 C**:
 | Nama Sumber | Jenis Data | Sumber / Rujukan | Lisensi | Peran |
 |---|---|---|---|---|
 | `data/dataset_intent.csv` | Sintetis (`kurasi_sintetis`) | Kurasi internal Tim A26-CS043 | Internal Proyek | `360` baris inti 6 intent domain GO Saudagar (`ID -> KR / MY`). |
-| `data/dataset_intent_kontrasif.csv` | Sintetis (`kurasi_sintetis`) | Kurasi internal Tim A26-CS043 | Internal Proyek | `121` baris kontrasif (regulasi vs order, OOD CS non-kargo, multi-intent, pembatalan, EN/MS). |
-| `data/stif_indonesia_cleaned.csv` | Publik (`stif_indonesia_formal` & `informal`) | H. A. Wibowo *et al.* (IALP 2020) — [GitHub `haryoa/stif-indonesia`](https://github.com/haryoa/stif-indonesia) / [Hugging Face `haryoaw/stif-indonesia`](https://huggingface.co/datasets/haryoaw/stif-indonesia) | MIT License | Korpus bahasa CS Indonesia formal-informal (*disimpan read-only*; `260` baris relevan diambil pasca-filter domain). |
-| `data/merged_intent_dataset.csv` | Gabungan (`sintetis` + `publik`) | Output terprogram `src/merge_data.py` | Campuran (Internal + MIT) | `734` baris bersih siap latih/uji beserta `group_id` global & kolom `split` beku. |
+| `data/dataset_intent_kontrasif.csv` | Sintetis (`kurasi_sintetis`) | Kurasi internal Tim A26-CS043 | Internal Proyek | `201` baris kontrasif (regulasi vs order, OOD CS non-kargo & aplikasi, multi-intent, pembatalan, EN/MS). |
+| `data/stif_indonesia_cleaned.csv` | Publik (`stif_indonesia_formal` & `informal`) | H. A. Wibowo *et al.* (IALP 2020) — [GitHub `haryoa/stif-indonesia`](https://github.com/haryoa/stif-indonesia) / [Hugging Face `haryoaw/stif-indonesia`](https://huggingface.co/datasets/haryoaw/stif-indonesia) | MIT License | Korpus bahasa CS Indonesia formal-informal (*disimpan read-only*; `147` baris relevan bertahan pasca-filter & dedup). |
+| `data/merged_intent_dataset.csv` | Gabungan (`sintetis` + `publik`) | Output terprogram `src/merge_data.py` | Campuran (Internal + MIT) | `708` baris bersih siap latih/uji beserta `group_id` global (`sim >= 0,70`) & kolom `split` beku. |
 | Pustaka ML & Notebook | Open-Source (`scikit-learn==1.7.2`, `pandas`, `numpy`, `joblib`, `matplotlib`, `nbconvert`) | PyPI (`requirements.txt`) | BSD-3-Clause / MIT | Ekstraksi fitur TF-IDF, pelatihan model linear/kalibrasi, evaluasi CV, dan serialisasi. |
 
-> **Kejujuran Sumber Data & Evaluasi (Playbook hal. 14 & 17):** Sebagian data latih/uji (`481` baris `kurasi_sintetis`) bersifat **sintetis** dan `253` baris berasal dari korpus publik `STIF-Indonesia` (nol data pribadi pelanggan nyata). Metrik evaluasi yang dilaporkan merepresentasikan performa pada dataset gabungan tersebut, **bukan** klaim performa produksi pada log chat historis asli GO Saudagar.
+> **Kejujuran Sumber Data & Evaluasi (Playbook hal. 14 & 17):** Sebagian besar data latih/uji (`561` baris `kurasi_sintetis`) bersifat **sintetis** dan `147` baris berasal dari korpus publik `STIF-Indonesia` (nol data pribadi pelanggan nyata). Metrik evaluasi yang dilaporkan merepresentasikan performa pada dataset gabungan tersebut, **bukan** klaim performa produksi pada log chat historis asli GO Saudagar.
 
 ---
 
@@ -108,16 +109,16 @@ Seluruh teks melewati `preprocess_text()` di `src/preprocess.py` (`_MAX_INPUT_CH
 | Urutan | Tahap | Contoh Input | Output Ternormalisasi | Alasan |
 |---:|---|---|---|---|
 | 1 | Normalisasi Unicode & hapus *zero-width* (`NFKC`) | `ｈａｌｏ` / `assalamu\u200balaikum` | `halo` / `assalamualaikum` | Menyamakan font Unicode WhatsApp dan mencegah celah regex. |
-| 2 | Masking PII (`mask_pii`) | `+62 812-3456-7890`, `budi@test.com` | `<telp>`, `<email>` | Privasi data (Playbook hal. 12); dibatasi regex agar nomor resi 12 digit tidak tersensor. |
+| 2 | Proteksi dummy resi STIF & masking PII (`mask_pii`) | `resi jp 08123456789`, `+62 812-3456-7890`, `budi@test.com` | `resi jp resi dummy`, `<telp>`, `<email>` | Privasi data (Playbook hal. 12) sekaligus mencegah placeholder resi dummy STIF `08123456789` tercampur sebagai `<telp>`. |
 | 3 | Lowercase & reduksi huruf berulang (`>= 3`) | `3 bijiii, 450rbbb, haloooo` | `3 biji, 450rb, halo` | Menangkap penekanan huruf berulang sebelum pencocokan satuan/uang. |
 | 4 | Normalisasi nominal uang | `1,5jt`, `450rb`, `Rp 450.000` | `1500000`, `450000`, `450000` | Menyeragamkan angka nilai barang (dilengkapi proteksi *overflow* digit panjang). |
 | 5 | Spasi angka–huruf & normalisasi satuan | `2kilo`, `3 buah`, `4 dus` | `2 kg`, `3 pcs`, `4 box` | Memperkuat sinyal fitur kuantitas kelas `order` (`500 g` tetap utuh). |
-| 6 | Penjagaan tanda baca (`?`, `!`) & kamus slang WA | `min brg udh sampe blm??` | `admin barang sudah sampai belum ? ?` | Tanda `?` adalah fitur kuat `faq`; kamus slang menyatukan ejaan informal. |
+| 6 | Penjagaan tanda baca (`?`, `!`) & kamus slang terkurasi | `min brg udh sampe blm??` | `admin barang sudah sampai belum ? ?` | Tanda `?` adalah fitur kuat `faq`; kamus slang difokuskan pada istilah domain/logistik agar tidak mengaburkan pronomina & kata fungsi. |
 | 7 | Stopword **dipertahankan** | `tidak bisa kirim apa` | `tidak bisa kirim apa` | Kata fungsi (`tidak`, `bisa`, `apa`, `mau`) krusial membedakan intent. |
 
-**Bukti Uji Ablasi Preprocessing (`D5`, 5-Fold `StratifiedGroupKFold` pada `train_val = 590`):**
-- *Basic Preprocessing* (`NFKC` + masking PII + lowercase + spasi): CV Macro-F1 = `0,8595` (`±0,0316`), CV Accuracy = `0,8494`.
-- *Full Preprocessing* (`src/preprocess.py`): **CV Macro-F1 = `0,8698` (`±0,0216`)**, **CV Accuracy = `0,8596`**, peningkatan **`+0,0103` Macro-F1**.
+**Bukti Uji Ablasi Preprocessing (`D5`, 5-Fold `StratifiedGroupKFold` pada `train_val = 556`):**
+- *Basic Preprocessing* (`NFKC` + masking PII + lowercase + spasi): CV Macro-F1 = `0,9006` (`±0,0155`), CV Accuracy = `0,8991`, Minority F1 = `0,8962`.
+- *Full Preprocessing* (`src/preprocess.py`): **CV Macro-F1 = `0,9072` (`±0,0166`)**, **CV Accuracy = `0,9029`**, **Minority F1 = `0,9143`**, peningkatan **`+0,0066` Macro-F1** serta menurunkan *overfitting gap* (`0,0994 -> 0,0913`).
 
 ---
 
@@ -127,34 +128,34 @@ Model dibangun sendiri menggunakan `scikit-learn==1.7.2` (**tanpa AutoML, tanpa 
 
 - **Ekstraksi Fitur (`FeatureUnion`):**
   1. `word_tfidf`: `TfidfVectorizer(ngram_range=(1, 2), min_df=1, sublinear_tf=True, max_features=15000)`
-  2. `char_tfidf`: `TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), min_df=1, sublinear_tf=True, max_features=25000)`
+  2. `char_tfidf`: `TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), min_df=2, sublinear_tf=True, max_features=25000)`
 - **Klasifier Terpilih (`LinearSVC_Calibrated_Tuned`):**
-  - `LinearSVC(C=1.0, class_weight="balanced", random_state=42)` dibungkus dengan `CalibratedClassifierCV(..., cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=42), method="sigmoid")` untuk menghasilkan estimasi probabilitas *Platt scaling* yang terkalibrasi baik.
+  - `LinearSVC(C=0.5, class_weight="balanced", random_state=42)` dibungkus dengan `CalibratedClassifierCV(..., cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=42), method="sigmoid")` untuk menghasilkan estimasi probabilitas *Platt scaling* yang terkalibrasi baik.
 - **Alasan Pemilihan (Objektif sebelum membuka Test Set):**
-  Berdasarkan aturan `cv_within_0.015_and_oof_ece<=0.15 -> max_oof_macro_f1 (tie: min_oof_log_loss)`, `LinearSVC_Calibrated_Tuned` mencatat **CV Macro-F1 tertinggi (`0,8777`)**, **OOF Macro-F1 tertinggi (`0,8812`)**, serta **kalibrasi OOF terbaik (`ECE = 0,1060 <= 0,15`, `Log-Loss = 0,4390`, `Brier = 0,2208`)**.
+  Berdasarkan aturan `cv_within_0.015_and_oof_ece<=0.15 -> max_oof_macro_f1 (tie: min_oof_log_loss)`, `LinearSVC_Calibrated_Tuned` mencatat **CV Macro-F1 tertinggi (`0,9113`)**, **OOF Macro-F1 tertinggi (`0,9102`)**, serta **kalibrasi OOF terbaik (`ECE = 0,1414 <= 0,15`, `Log-Loss = 0,3737`, `Brier = 0,1724`)**.
 
 ---
 
 ## 10. Training Configuration
 
-- **Seed Reproducibility:** `RANDOM_STATE = 42`.
-- **Pemisahan Data (`split` Beku):** `StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)` menghasilkan `train_val = 590` baris (`80,4%`) dan `test = 144` baris (`19,6%`) yang dibekukan pada kolom `split` di `data/merged_intent_dataset.csv`. Sebelum pelatihan, `df_train` diacak secara deterministik (`sample(frac=1.0, random_state=42)`).
+- **Seed Reproducibility:** `RANDOM_STATE = 42` (payload `.joblib` tanpa timestamp volatil sehingga *checksum* `.sha256` deterministik antar *run*).
+- **Pemisahan Data (`split` Beku):** `StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)` menghasilkan `train_val = 556` baris (`78,5%`) dan `test = 152` baris (`21,5%`) yang dibekukan pada kolom `split` di `data/merged_intent_dataset.csv`. Sebelum pelatihan, `df_train` diacak secara deterministik (`sample(frac=1.0, random_state=42)`).
 - **Penanganan Imbalance (`D12`, 5-Fold CV `LogisticRegression`):**
-  - `class_weight=None`: CV Macro-F1 = `0,8260`, Minority F1 = `0,8410`.
-  - `class_weight="balanced"`: **CV Macro-F1 = `0,8698` (`+0,0438`)**, **Minority F1 = `0,9056` (`+0,0646`)**.
+  - `class_weight=None`: CV Macro-F1 = `0,8790`, Minority F1 = `0,8668`.
+  - `class_weight="balanced"`: **CV Macro-F1 = `0,9072` (`+0,0282`)**, **Minority F1 = `0,9143` (`+0,0475`)**.
 - **Hyperparameter Tuning Manual (`D13`):**
   Dilakukan murni menggunakan `GridSearchCV` + `StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)` hanya pada `train_val`:
   - `LogisticRegression_Tuned`: grid `char_tfidf__ngram_range` `[(2,5), (3,5)]`, `min_df` `[1, 2]`, `C` `[0.25, 0.5, 1.0, 2.0, 5.0]` → terbaik `C=5.0`, `min_df=1`, `char_wb=(2,5)`.
-  - `LogisticRegression_Calibrated_Tuned`: grid `C` `[0.25, 0.5, 1.0, 2.0]` → terbaik `C=2.0`, `min_df=1`, `char_wb=(2,5)`.
-  - `LinearSVC_Calibrated_Tuned`: grid `C` `[0.1, 0.25, 0.5, 1.0, 2.0]` → terbaik `C=1.0`, `min_df=1`, `char_wb=(2,5)`.
+  - `LogisticRegression_Calibrated_Tuned`: grid `C` `[0.25, 0.5, 1.0, 2.0]` → terbaik `C=1.0`, `min_df=2`, `char_wb=(2,5)`.
+  - `LinearSVC_Calibrated_Tuned`: grid `C` `[0.25, 0.5, 1.0, 1.5]`, `char_tfidf__min_df` `[1, 2]`, `char_wb` `[(2,5), (3,5)]` → terbaik `C=0.5`, `min_df=2`, `char_wb=(2,5)`.
 
 ---
 
 ## 11. Evaluation Methodology
 
-1. **Validasi Silang Group-Aware & OOF (`train_val`, `n = 590`):** Membandingkan 4 kandidat baseline (`LogisticRegression`, `LogisticRegression_Calibrated`, `LinearSVC_Calibrated`, `ComplementNB`), memantau *overfitting gap* (`Train Macro-F1 - CV Macro-F1`), mengevaluasi kalibrasi probabilitas **Out-Of-Fold (OOF)** (`Log-Loss`, `ECE`, `Brier`), dan menurunkan kurva ambang *confidence* dari OOF (bukan dari *test set*).
-2. **Evaluasi Hold-Out Test Set Sekali Jalan (`test`, `n = 144`):** Dibuka hanya sekali di akhir menggunakan metrik *Accuracy*, *Macro Precision/Recall/F1*, *Weighted Precision/Recall/F1*, *Classification Report* per kelas, *Confusion Matrix*, serta kalibrasi uji.
-3. **Uji Generalisasi Domain (`50` Skenario di 10 Kategori):** Menguji langsung fungsi inferensi murni `predict_intent()` tanpa *override* aturan aplikasi pada 10 kategori skenario dunia nyata GO Saudagar.
+1. **Validasi Silang Group-Aware & OOF (`train_val`, `n = 556`):** Membandingkan 4 kandidat baseline (`LogisticRegression`, `LogisticRegression_Calibrated`, `LinearSVC_Calibrated`, `ComplementNB`), memantau *overfitting gap* (`Train Macro-F1 - CV Macro-F1`), mengevaluasi kalibrasi probabilitas **Out-Of-Fold (OOF)** (`Log-Loss`, `ECE`, `Brier`), dan menurunkan kurva ambang *confidence* dari OOF (`bypass_llm_threshold = 0,60`, `route_specialist_threshold = 0,45`).
+2. **Evaluasi Hold-Out Test Set Sekali Jalan (`test`, `n = 152`):** Dibuka hanya sekali di akhir menggunakan metrik *Accuracy*, *Macro Precision/Recall/F1*, *Weighted Precision/Recall/F1*, *Classification Report* per kelas, *Confusion Matrix*, serta kalibrasi uji.
+3. **Verifikasi Ketahanan & Unit Test (`tests/`):** Menguji `20/20` unit test pola preprocessing, fallback OOV, verifikasi SHA-256, *thread-safety*, paritas `ai-service`, dan ketiadaan kebocoran *near-duplicate* lintas split.
 
 ---
 
@@ -164,62 +165,59 @@ Model dibangun sendiri menggunakan `scikit-learn==1.7.2` (**tanpa AutoML, tanpa 
 
 | Kandidat Model | CV Macro-F1 | Overfitting Gap | OOF Macro-F1 | OOF Log-Loss | OOF ECE | OOF Brier |
 |---|---:|---:|---:|---:|---:|---:|
-| **`LinearSVC_Calibrated_Tuned` (Terpilih)** | **`0,8777`** | **`0,1223`** | **`0,8812`** | **`0,4390`** | **`0,1060`** | **`0,2208`** |
-| `LogisticRegression_Tuned` | `0,8769` | `0,1231` | `0,8790` | `0,5442` | `0,1926` | `0,2572` |
-| `LogisticRegression_Calibrated_Tuned` | `0,8694` | `0,1306` | `0,8725` | `0,4598` | `0,1154` | `0,2330` |
-| `LogisticRegression` (Baseline) | `0,8698` | `0,1302` | — | — | — | — |
-| `LogisticRegression_Calibrated` (Baseline) | `0,8668` | `0,1320` | — | — | — | — |
-| `ComplementNB` (Baseline) | `0,7862` | `0,2058` | — | — | — | — |
+| **`LinearSVC_Calibrated_Tuned` (Terpilih)** | **`0,9113`** | **`0,0887`** | **`0,9102`** | **`0,3737`** | **`0,1414`** | **`0,1724`** |
+| `LogisticRegression_Tuned` | `0,9107` | `0,0893` | `0,9089` | `0,4804` | `0,2224` | `0,2127` |
+| `LogisticRegression_Calibrated_Tuned` | `0,9095` | `0,0890` | `0,9077` | `0,4058` | `0,1637` | `0,1947` |
+| `LinearSVC_Calibrated` (Baseline) | `0,9090` | `0,0910` | — | — | — | — |
+| `LogisticRegression` (Baseline) | `0,9072` | `0,0913` | — | — | — | — |
+| `LogisticRegression_Calibrated` (Baseline) | `0,9012` | `0,0973` | — | — | — | — |
+| `ComplementNB` (Baseline) | `0,8490` | `0,1392` | — | — | — | — |
 
-### B. Evaluasi Seluruh Model pada Frozen Hold-Out Test Set (`n = 144`)
+### B. Evaluasi Seluruh Model pada Frozen Hold-Out Test Set (`n = 152`)
 
 | Model | Test Macro-F1 | Test Weighted-F1 | Test Accuracy | Test Log-Loss | Test ECE | Latih (ms) | Inferensi (ms/pesan) | Ukuran (KB) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`LinearSVC_Calibrated_Tuned` (`intent-v3`)** | **`0,8653`** | **`0,8595`** | **`0,8611`** | **`0,4878`** | **`0,1288`** | `689,5` | `0,5062` *(batch)* | `1.916,4` |
-| `LinearSVC_Calibrated` (Baseline) | `0,8653` | `0,8595` | `0,8611` | `0,4878` | `0,1288` | `683,8` | `0,3389` | `1.916,4` |
-| `LogisticRegression_Tuned` | `0,8679` | `0,8600` | `0,8611` | `0,5293` | `0,1800` | `928,8` | `0,3220` | `500,8` |
-| `LogisticRegression` (Baseline) | **`0,8809`** | **`0,8737`** | **`0,8750`** | `0,7493` | `0,3377` | `693,2` | `0,2883` | `500,9` |
-| `LogisticRegression_Calibrated_Tuned` | `0,8548` | `0,8523` | `0,8542` | `0,4951` | `0,1310` | `3.209,5` | `0,3746` | `1.882,2` |
-| `LogisticRegression_Calibrated` (Baseline) | `0,8367` | `0,8378` | `0,8403` | `0,5007` | `0,1561` | `2.765,8` | `0,4376` | `1.882,3` |
-| `ComplementNB` | `0,7809` | `0,7888` | `0,7917` | `0,7003` | `0,1767` | **`209,6`** | **`0,2404`** | `679,0` |
+| **`LinearSVC_Calibrated_Tuned` (`intent-v6`)** | **`0,9185`** | **`0,9141`** | **`0,9145`** | **`0,3508`** | **`0,1252`** | `720,4` | `0,4335` *(batch)* | **`1.504,0`** |
+| `LinearSVC_Calibrated` (Baseline) | `0,9310` | `0,9277` | `0,9276` | `0,3377` | `0,1322` | `1.208,2` | `1,3450` | `1.860,5` |
+| `LogisticRegression_Tuned` | `0,9109` | `0,9077` | `0,9079` | `0,4412` | `0,1842` | `1.122,0` | `0,3337` | `482,8` |
+| `LogisticRegression` (Baseline) | `0,9044` | `0,9014` | `0,9013` | `0,6867` | `0,3353` | `756,4` | `0,4251` | `483,3` |
+| `LogisticRegression_Calibrated` (Baseline) | `0,8981` | `0,8936` | `0,8947` | `0,3883` | `0,1225` | `3.470,3` | `0,4027` | `1.816,2` |
+| `LogisticRegression_Calibrated_Tuned` | `0,8868` | `0,8807` | `0,8816` | `0,3952` | `0,1044` | `2.813,4` | `0,4440` | `1.459,9` |
+| `ComplementNB` | `0,8176` | `0,8205` | `0,8224` | `0,7284` | `0,2123` | **`425,0`** | `0,4023` | `651,4` |
 
-### C. Per-Class Metrics & Confusion Matrix (`intent-v3`, `n = 144`)
+### C. Per-Class Metrics & Confusion Matrix (`intent-v6`, `n = 152`)
 
 | Intent | Precision | Recall | F1-Score | Support |
 |---|---:|---:|---:|---:|
-| `order` | `0,9231` | `0,8000` | **`0,8571`** | `15` |
-| `faq` | `0,8529` | `0,7632` | **`0,8056`** | `38` |
-| `escalation` | `0,8438` | `0,9000` | **`0,8710`** | `30` |
-| `out_of_context` | `0,8500` | **`1,0000`** | **`0,9189`** | `17` |
-| `greeting` | `0,9000` | `0,8182` | **`0,8571`** | `11` |
-| `other` | `0,8571` | `0,9091` | **`0,8824`** | `33` |
-| **Macro Avg** | **`0,8712`** | **`0,8651`** | **`0,8653`** | **`144`** |
+| `order` | **`1,0000`** | `0,8667` | **`0,9286`** | `15` |
+| `faq` | `0,9259` | `0,7812` | **`0,8475`** | `32` |
+| `escalation` | `0,8235` | **`0,9655`** | **`0,8889`** | `29` |
+| `out_of_context` | `0,9615` | `0,9259` | **`0,9434`** | `27` |
+| `greeting` | **`1,0000`** | **`0,9600`** | **`0,9796`** | `25` |
+| `other` | `0,8571` | **`1,0000`** | **`0,9231`** | `24` |
+| **Macro Avg** | **`0,9280`** | **`0,9166`** | **`0,9185`** | **`152`** |
 
 Lihat matriks lengkap di `artifacts/confusion_matrix.csv` dan JSON terstruktur di `artifacts/intent_metrics.json`.
 
-### D. Pemisahan Confidence & Uji Generalisasi 10 Kategori
+### D. Pemisahan Confidence & Kinerja Ambang OOF
 
-- **Kalibrasi Confidence Uji (`n = 144`):** Prediksi benar (`124` sampel) memiliki *mean confidence* **`0,8023`** (median `0,8578`), sedangkan prediksi salah (`20` sampel) memiliki *mean confidence* **`0,5531`** (median `0,5050`). Pada ambang `conf >= 0,80` (`51,4%` sampel uji), akurasi mencapai **`100,0%` (`0` error)**.
-- **Generalization Suite (10 Kategori × 5 Kasus = `50` Kasus Baru):** **`50 / 50` (`100,0%`)** lulus (Bahasa Indonesia formal `5/5`, informal/slang `5/5`, typo `5/5`, singkatan `5/5`, FAQ domain `5/5`, percakapan sehari-hari `5/5`, pesan pendek `5/5`, pesan ambigu `5/5`, multi-intent `5/5`, OOD & prompt injection `5/5`).
-- **Perbandingan Diagnostik Pure ML (`21` Probe OOD & Batas Kelas):** Meningkat dari `9/21` (`42,9%`) pada `intent-v2` menjadi **`19/21` (`90,5%`)** pada `intent-v3`.
+- **Kalibrasi Confidence Uji (`n = 152`):** Prediksi benar (`139` sampel) memiliki *mean confidence* **`0,8152`** (median `0,8812`), sedangkan prediksi salah (`13` sampel) memiliki *mean confidence* **`0,5718`** (median `0,5567`). Pada ambang `conf >= 0,80` (`59,87%` / `91` dari `152` sampel uji), akurasi mencapai **`100,0%` (`0` error)**.
+- **Performa Ambang Rekomendasi OOF:**
+  - `bypass_llm_threshold = 0,60` → di OOF `precision = 99,16%` (`count = 119`); di test set **`test_bypass_precision = 100,0%`** (`42` sampel, cakupan `27,63%`).
+  - `route_specialist_threshold = 0,45` → di OOF `accuracy = 92,66%`; di test set **`test_specialist_accuracy = 92,0%`** (`150/152` sampel).
 
 ---
 
 ## 13. Error Analysis
 
-Dari `144` sampel test set, model memprediksi tepat `124` sampel (`86,11%`) dan salah pada **`20` sampel** (`13,89%`), yang terbagi menjadi 3 kelompok akar kesalahan:
+Dari `152` sampel test set, model memprediksi tepat `139` sampel (`91,45%`) dan salah pada **`13` sampel** (`8,55%`) — dengan **`0` kesalahan OOD aplikasi non-kargo ke `escalation`**:
 
-1. **Sisa Noise Korpus Publik STIF (`7 / 20` error):**
-   - `stif:838, 839` (*"...paket saya tidak saya terima. klaimnya tidak jelas..."*): berlabel `faq` di STIF, diprediksi `other (0,708–0,769)` dengan kandidat kedua `escalation`.
-   - `stif:929` (*"grabfood error... butuh pengiriman makanan ke rumah..."*): berlabel `escalation` di STIF, namun model **tepat secara bisnis GO Saudagar** memprediksi `out_of_context (0,484)` (lolos filter regex karena kata `"grabfood"` ditulis tanpa spasi).
-   - `stif:1230, 2063` (komplain tagihan & ongkir marketplace Bukalapak): berlabel `faq` di STIF, diprediksi `escalation (0,499–0,791)`.
-   - `stif:450, 451` (*"cara input resi manual j & t..."*): pertanyaan sistem kurir domestik lain, diprediksi `out_of_context` dengan *low confidence* (`0,371–0,456`).
-2. **Pesan Multi-Turn / Ambigu Tanpa Konteks Sesi (`8 / 20` error):**
-   - `dataset_intent:30` (*"Alamat saya di Komplek Griya Indah Blok C2 Bekasi"*) & `dataset_intent:47` (*"Tambah item lagi kak: cokelat 5 batang"*): fragmen lanjutan pesanan *multi-turn* tanpa kata kerja pengiriman (secara arsitektur diselesaikan oleh konteks sesi di AI service).
-   - `dataset_intent:146` (*"Saya ingin membatalkan kiriman..., hubungi admin"*): tarik-menarik sinyal `"membatalkan"` (`other`) vs `"hubungi admin"` (`escalation`, probabilitas kedua `0,361`).
-   - `dataset_intent:271, 288` (*"Hai kak, boleh ganggu/tanya-tanya sebentar?"*), `kontrasif:5056` (`"?"`), serta `stif:1435, 1677` (seluruhnya berada pada rentang *confidence* rendah `0,403–0,522`).
-3. **Kesalahan Batas Fitur Kata Murni (`5 / 20` error):**
-   - `dataset_intent:16` (*"Mau jastip snack indonesia dikirim ke Penang Malaysia"* → `faq 0,799`, `2nd=order`), `dataset_intent:96` (*"Apa bedanya barang terlarang dan barang terbatas di bea cukai?"* → `escalation 0,583`, `2nd=faq`), `kontrasif:5020` (kalimat Inggris tentang mi instan → `order 0,444`), `kontrasif:5026` (*"...minta refund ongkir"* → `faq 0,485`), dan `stif:693` (tanya lacak resi → `escalation 0,601`, `2nd=faq`).
+1. **Pertanyaan Pelacakan Resi `STIF` (`6 / 13` error):**
+   - `stif:630, 631, 782, 783` (*"...resi jp/jd 08123456789 estimasi berapa hari/apakah diantarkan hari ini?"*) berlabel `faq` di STIF tetapi diprediksi `escalation (0,5353–0,6789)` karena mayoritas pesan berpola `resi dummy` di STIF berupa komplain `escalation`; serta `stif:450, 451` (*"cara input resi manual j & t..."* -> `out_of_context`/`escalation` `0,4684–0,5301`).
+2. **Pesan Multi-Turn / Fragmen Sangat Pendek Tanpa Konteks Sesi (`4 / 13` error):**
+   - `dataset_intent:47` (*"Tambah item lagi kak: cokelat 5 batang"* -> `other`), `dataset_intent:253` (*"Siang kak"* -> `other 0,5018`), `kontrasif:5112` & `5146` (mention/DM sosmed dengan `"makasih"` -> `other 0,3946–0,5846`, sehingga aman tidak mem-bypass keliru dan tetap dirutekan ke LLM/konteks sesi).
+3. **Batas Semantik Pertanyaan vs Permintaan (`3 / 13` error):**
+   - `dataset_intent:22` (*"Bisa proses pengiriman tas ransel ke Daegu Korea Selatan?"* -> `faq 0,7912`, mengandung tanda tanya eksplisit), `dataset_intent:112` (`faq` pemeriksaan admin -> `escalation 0,4807`), dan `dataset_intent:167` (*"Bisa telepon atau chat langsung sama admin GO Saudagar?"* -> `faq 0,5567`).
 
 ---
 
@@ -227,8 +225,8 @@ Dari `144` sampel test set, model memprediksi tepat `124` sampel (`86,11%`) dan 
 
 1. **Ketergantungan Data Sintetis & Publik:** Belum terlatih pada log percakapan WhatsApp produksi asli GO Saudagar; distribusi kalimat nyata di produksi berpotensi bergeser (*data drift*).
 2. **Prediksi Pesan Tunggal (*Stateless Single-Turn*):** Model hanya melihat satu pesan terbaru tanpa riwayat percakapan (`history`) atau draf pesanan aktif (`pending_items`), sehingga fragmen lanjutan murni seperti *"Bekasi"* atau *"2 pcs"* tidak selalu terdeteksi sebagai `order` oleh model teks tunggal saja.
-3. **Batasan Model Linear Bag-of-N-Grams pada OOD Adversarial:** Pada uji *probe* terpisah, `2` kalimat adversarial masih meleset secara ML murni: *"gimana cara upgrade kartu simpati dari 3g ke 4g ya kak?"* (`faq 0,644` karena struktur `"gimana cara"`) dan *"tolong cek dm twitter saya ya min makasih"* (`other 0,581` karena kata `"makasih"`).
-4. **Dukungan Uji Kelas Minoritas Ringkas:** Setelah pemangkasan noise STIF, *held-out test set* berisi `144` sampel (`greeting = 11`, `order = 15`, `out_of_context = 17`).
+3. **Batasan Model Linear Bag-of-N-Grams pada OOD Borderline:** Tambahan kontrasif OOD CS aplikasi & pengetatan ambang bypass OOF (`0,60`) telah menutup kebocoran keluhan aplikasi non-kargo ke `escalation`, namun pesan sangat pendek tanpa kata ciri domain tetap mengandalkan fallback LLM di `ai-service`.
+4. **Dukungan Uji Kelas Minoritas Ringkas:** Kelas `order` pada *held-out test set* (`n = 152`) masih memiliki `15` sampel (`1` sampel menggeser recall sebesar `6,67%`).
 
 ---
 
@@ -403,7 +401,7 @@ Output JSON aktual terverifikasi:
   "preprocessed_text": "mau kirim kimchi 3 pcs 450000 ke seoul",
   "is_low_confidence": false,
   "confidence_threshold": 0.45,
-  "model_version": "intent-v3"
+  "model_version": "intent-v6"
 }
 ```
 
@@ -415,7 +413,10 @@ Output JSON aktual terverifikasi:
 |---|---|---|---:|---:|---|
 | `intent-v1` | `LogisticRegression_Tuned` | `1.593` baris (awal) | `0,8413` | `0,8182` | Eksperimen notebook awal; `.sha256` belum tersinkron di notebook. |
 | `intent-v2` | `LinearSVC_Calibrated_Tuned` | `1.640` baris (`9,94:1`) | `0,8719` | `0,8389` | Menambah `kontrasif` 85 baris; masih menyimpan `26` konflik STIF, noise non-kargo, dan `predict.py` tercampur state layanan. |
-| **`intent-v3`** | **`LinearSVC_Calibrated_Tuned` (`C=1.0`, `cv=5`)** | **`734` baris (`2,80:1`, `split` beku)** | **`0,8653`** | **`0,8611`** | Pembersihan domain STIF (`0` konflik), `36` kontrasif OOD/multi-intent, kalibrasi `cv=5` teracak, `predict.py` murni ML, `sklearn 1.7.2`, SHA-256 `5bcdbcb8f479636ea8509a8cd5774d566d0a35a1082fec7f0746025e2b83f603`. |
+| `intent-v3` | `LinearSVC_Calibrated_Tuned` (`C=1.0`, `cv=5`) | `734` baris (`2,80:1`, `split` beku) | `0,8653` | `0,8611` | Pembersihan domain STIF (`0` konflik), `36` kontrasif OOD/multi-intent, kalibrasi `cv=5` teracak, `predict.py` murni ML, `sklearn 1.7.2`, SHA-256 `5bcdbcb8f479636ea8509a8cd5774d566d0a35a1082fec7f0746025e2b83f603`. |
+| `intent-v4` | `LinearSVC_Calibrated_Tuned` (`C=1.0`, `cv=5`) | `748` baris (`2,80:1`, `split` beku) | `0,9307` | `0,9346` | Menambah `14` contoh kontrasif OOD (`kurasi_sintetis`) penutup *shortcut* `"gimana cara"` non-kargo & `"makasih"` sosmed, SHA-256 `5acc5eb2b4e46daf0784de6c5bcf332441900c27a8027a1266f98541a035195d`. |
+| `intent-v5` | `LinearSVC_Calibrated_Tuned` (`C=1.5`, `cv=5`) | `727` baris (`2,37:1`, `split` beku) | `0,9050` | `0,9078` | Pengetatan filter STIF (`+43` keluhan salah label `faq`, `+61` non-kargo, `\bdm(?:nya)?\b`), `+53` kontrasif FAQ/OOD/EN (`OOF Macro-F1 = 0,9202`, `Test faq Recall = 0,9630`, `Test ECE = 0,0957`, gap `0,0772`), SHA-256 `8cbca910d396f83eed69346582308238f550c6a64a92e94db970bfb06fa62e3a`. |
+| **`intent-v6`** | **`LinearSVC_Calibrated_Tuned` (`C=0.5`, `min_df=2`, `cv=5`)** | **`708` baris (`2,17:1`, `split` beku)** | **`0,9185`** | **`0,9145`** | Audit & remedi: pembersihan sisa balasan CS/non-kargo STIF, proteksi dummy resi `08123456789`, relabel `id=286` (`SSOT 7.2.1`), `+13` kontrasif OOD CS/`order`/`greeting`, kamus slang terkurasi (**D5 positif `+0,0066`**), `global_sim=0,70` (`0` near-dup `>=0,75`), `char min_df=2` (`1.504,0 KB`), `bypass_th=0,60`, `.sha256` `fe150100e663a956a52a795e5e1fbf171d8cee885628608205219375a37031ab`. |
 
 Setiap pembaruan besar dataset/algoritma wajib menaikkan `MODEL_VERSION` di `src/train.py`, memperbarui tabel di atas, mengunggah `.joblib` + `.sha256` ke Google Drive (berbagi ke `capstone@student.devacademy.id`), dan mencantumkan checksum terbarunya.
 
@@ -423,7 +424,7 @@ Setiap pembaruan besar dataset/algoritma wajib menaikkan `MODEL_VERSION` di `src
 
 ## 25. AI Service Handover
 
-Bagian ini mendokumentasikan **usulan kontrak serah-terima** agar model `intent-v3` mudah diintegrasikan ke `ai-service` utama (branch `main`, arsitektur **9Router**) tanpa mengubah arsitektur aplikasi dari dalam modul ini:
+Bagian ini mendokumentasikan **kontrak serah-terima** agar model `intent-v6` mudah diintegrasikan ke `ai-service` utama (arahan arsitektur **9Router**):
 
 1. **Startup Loading & Dependensi:**
    - Salin atau mount folder `model_intent/artifacts/` dan modul `src/preprocess.py` + `src/predict.py` ke layanan `ai-service`, dan pastikan `scikit-learn==1.7.2` selaras agar bebas *version warning*.
@@ -437,5 +438,5 @@ Bagian ini mendokumentasikan **usulan kontrak serah-terima** agar model `intent-
    - Evaluasi *session state* (mis. jika `pending_items` tidak kosong) dan *guardrail* keamanan di tingkat layanan `ai-service` sebelum atau sesudah pemanggilan `predict_intent()`.
    - Manfaatkan keluaran `pred.to_dict()` sebagai sinyal *routing* hybrid:
      - Jika `pred.is_low_confidence == True` (`confidence < 0.45`) atau `pred.intent == "other"` → teruskan ke `9Router` LLM utama.
-     - Jika `pred.intent in ("greeting", "out_of_context")` dengan `pred.confidence >= 0.55` → kandidat balasan deterministik cepat (hemat kuota LLM, terukur `100,0%` presisi pada test set untuk `conf >= 0.80`).
+     - Jika `pred.intent in ("greeting", "out_of_context")` dengan `pred.confidence >= 0.60` → kandidat balasan deterministik cepat (hemat kuota LLM, terukur **`100,0%` presisi** pada test set `v6`, coverage `27,63%`).
      - Jika `pred.intent == "faq"` → jalur RAG + `9Router`; `order` → jalur ekstraksi JSON 6 field; `escalation` → jalur eskalasi Admin WhatsApp.

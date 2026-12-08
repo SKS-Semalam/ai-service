@@ -28,6 +28,7 @@ GOLDEN_PREPROCESS_CASES: list[tuple[str, str]] = [
     ("hubungi 08123456\n2 pcs baju", "hubungi 08123456 2 pcs baju"),
     ("hubungi 0812345678\n2 pcs baju", "hubungi <telp> 2 pcs baju"),
     ("resi 120812345678", "resi 120812345678"),
+    ("resi jp 08123456789", "resi jp resi dummy"),
     ("3 bijiii", "3 pcs"),
     ("450rbbb", "450000"),
     ("1,500rb", "1500000"),
@@ -109,7 +110,7 @@ class TestStandaloneIntentModel(unittest.TestCase):
         ver_warnings = [w for w in caught if issubclass(w.category, InconsistentVersionWarning)]
         self.assertEqual(len(ver_warnings), 0, f"Unexpected version warnings: {ver_warnings}")
         self.assertIn("model", bundle)
-        self.assertEqual(bundle["model_version"], "intent-v3")
+        self.assertEqual(bundle["model_version"], "intent-v6")
         self.assertEqual(len(bundle["labels"]), 6)
         self.assertIn("preprocess_spec", bundle)
         self.assertEqual(bundle["preprocess_spec"].get("function"), "src.preprocess.preprocess_text")
@@ -144,13 +145,16 @@ class TestStandaloneIntentModel(unittest.TestCase):
                 pred = predict_intent(text)
                 self.assertEqual(pred.intent, expected_intent)
                 self.assertAlmostEqual(sum(pred.probabilities.values()), 1.0, delta=1e-3)
-                self.assertEqual(pred.model_version, "intent-v3")
+                self.assertEqual(pred.model_version, "intent-v6")
 
     def test_pure_ml_ood_non_cargo_queries_classified_as_out_of_context(self):
         ood_queries = [
             "min pulsa telkomsel saya kepotong terus padahal tidak daftar paket",
             "cara buka rekening tabungan bca lewat aplikasi gimana min?",
             "admin cara masukin kode voucher ke akun spotify gimana ya?",
+            "gimana cara upgrade kartu simpati dari 3g ke 4g ya kak?",
+            "tolong cek dm twitter saya ya min makasih",
+            "akun shopee saya tiba-tiba keluar sendiri tidak bisa login, mohon bantuannya",
         ]
         for msg in ood_queries:
             with self.subTest(msg=msg):
@@ -160,6 +164,14 @@ class TestStandaloneIntentModel(unittest.TestCase):
     def test_pure_ml_mixed_intent_and_boundary_cases(self):
         self.assertEqual(
             predict_intent("Halo selamat pagi min, mau tanya kalau kirim kimchi ke Korea boleh ga?").intent,
+            "faq",
+        )
+        self.assertEqual(
+            predict_intent("Kenapa baterai lithium lepas sering ditolak kargo udara?").intent,
+            "faq",
+        )
+        self.assertEqual(
+            predict_intent("Apa bedanya barang terlarang dan barang terbatas di bea cukai?").intent,
             "faq",
         )
         self.assertEqual(
@@ -216,7 +228,7 @@ class TestStandaloneIntentModel(unittest.TestCase):
         self.assertLessEqual(parsed["confidence"], 1.0)
         self.assertEqual(set(parsed["probabilities"].keys()), set(VALID_INTENTS))
         self.assertIsInstance(parsed["is_low_confidence"], bool)
-        self.assertEqual(parsed["model_version"], "intent-v3")
+        self.assertEqual(parsed["model_version"], "intent-v6")
 
 
 if __name__ == "__main__":

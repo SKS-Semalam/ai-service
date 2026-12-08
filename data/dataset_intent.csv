@@ -219,7 +219,7 @@ id,text,intent,sumber_data
 344,"Siap min, makasih waktunya",other,kurasi_sintetis
 76,Boleh tanya aturan pengiriman parfum beralkohol ke luar negeri?,faq,kurasi_sintetis
 248,"Assalamu alaikum min, buka ga hari ini?",greeting,kurasi_sintetis
-286,"Permisi, apakah layanan chat sudah aktif?",greeting,kurasi_sintetis
+286,"Permisi, apakah layanan chat sudah aktif?",faq,kurasi_sintetis
 165,"Mohon bantuan admin segera, paket tertahan karantina",escalation,kurasi_sintetis
 197,Berapa harga bitcoin dan ethereum hari ini?,out_of_context,kurasi_sintetis
 69,Koridor pengiriman GO Saudagar melayani negara mana saja?,faq,kurasi_sintetis

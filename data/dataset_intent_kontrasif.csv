@@ -120,3 +120,84 @@ id,text,intent,sumber_data
 5134,Nak hantar pakaian 2 kotak ke Kuala Lumpur penerima Ahmad,order,kurasi_sintetis
 5135,"My parcel to Korea arrived damaged and broken, please connect me to admin",escalation,kurasi_sintetis
 5136,"Bungkusan saya ke Johor dah lewat seminggu belum sampai, tolong semak dengan admin",escalation,kurasi_sintetis
+5137,Gimana cara daftar ulang kartu XL yang terblokir ya min?,out_of_context,kurasi_sintetis
+5138,Gimana cara isi ulang kuota internet Indosat lewat aplikasi kak?,out_of_context,kurasi_sintetis
+5139,Kak gimana cara aktifin lagi kartu prabayar Telkomsel yang mati?,out_of_context,kurasi_sintetis
+5140,Gimana cara ganti nomor HP yang terdaftar di akun GoPay saya ya?,out_of_context,kurasi_sintetis
+5141,Gimana cara reset PIN mobile banking BCA kalau lupa kak?,out_of_context,kurasi_sintetis
+5142,Gimana cara top up saldo ShopeePay lewat ATM BRI ya min?,out_of_context,kurasi_sintetis
+5143,Min gimana cara klaim voucher gratis ongkir di aplikasi marketplace?,out_of_context,kurasi_sintetis
+5144,Gimana cara batalin pesanan makanan di GoFood yang sudah diproses ya kak?,out_of_context,kurasi_sintetis
+5145,Tolong balas pesan saya di inbox Instagram dong kak makasih,out_of_context,kurasi_sintetis
+5146,Min tolong bantu lihat mention aku di IG ya terima kasih,out_of_context,kurasi_sintetis
+5147,Kak tolong cek komentar aku di akun sosmed kalian ya makasih,out_of_context,kurasi_sintetis
+5148,Tolong cek notifikasi tagihan pulsa pascabayar saya dong min makasih,out_of_context,kurasi_sintetis
+5149,Boleh tolong cekin mutasi transfer bank mandiri masuk hari ini ya kak makasih,out_of_context,kurasi_sintetis
+5150,Min tolong aktifkan paket telpon bulanan di nomor ini ya makasih,out_of_context,kurasi_sintetis
+5151,Kenapa produk olahan daging kemasan vakum tetap dilarang masuk Korea Selatan?,faq,kurasi_sintetis
+5152,Mengapa powerbank berkapasitas besar sering ditolak saat pemeriksaan kargo udara?,faq,kurasi_sintetis
+5153,Kenapa paket kosmetik cair harus memakai pelindung bubble wrap tambahan?,faq,kurasi_sintetis
+5154,Apa perbedaan antara kategori barang terlarang dan barang dibatasi di Malaysia?,faq,kurasi_sintetis
+5155,Bedanya tarif kargo reguler dengan pengiriman ekspres ke Korea apa saja min?,faq,kurasi_sintetis
+5156,Bagaimana alur pencatatan order otomatis melalui asisten WhatsApp GO Saudagar?,faq,kurasi_sintetis
+5157,Kalau data pengiriman sudah lengkap kapan status Pending berubah menjadi Approved oleh admin?,faq,kurasi_sintetis
+5158,Bagaimana jika barang titipan saya perlu dicek manual oleh admin terlebih dahulu?,faq,kurasi_sintetis
+5159,Bagaimana cara cek estimasi biaya pengiriman sebelum membuat pesanan resmi?,faq,kurasi_sintetis
+5160,Dimana alamat gudang drop-off GO Saudagar untuk wilayah Jabodetabek ya kak?,faq,kurasi_sintetis
+5161,Titik serah terima paket kargo GO Saudagar di kota Medan atau Semarang ada dimana min?,faq,kurasi_sintetis
+5162,Jam buka operasional penerimaan barang di kantor cabang hari Sabtu sampai jam berapa?,faq,kurasi_sintetis
+5163,Can I ship skincare and sunscreen bottles from Indonesia to Malaysia?,faq,kurasi_sintetis
+5164,How long does air cargo delivery take from Jakarta to Busan South Korea?,faq,kurasi_sintetis
+5165,What items are prohibited by Korean customs for personal parcel delivery?,faq,kurasi_sintetis
+5166,Where can I drop off my parcel in Jakarta before shipping to Seoul?,faq,kurasi_sintetis
+5167,Berapa lama tempoh penghantaran barang dari Indonesia ke Johor Bahru ya?,faq,kurasi_sintetis
+5168,Apakah bisa titip kirim kerupuk mentah dan terasi ke Seoul tidak kak?,faq,kurasi_sintetis
+5169,Boleh titip kirim vitamin anak dan madu kemasan ke Kuala Lumpur tidak ya?,faq,kurasi_sintetis
+5170,Boleh minta resep soto ayam lamongan yang gurih min?,out_of_context,kurasi_sintetis
+5171,Kak ada resep nasi goreng kampung sama bakso kuah tidak?,out_of_context,kurasi_sintetis
+5172,Gimana resep masakan gulai daging sapi empuk khas padang?,out_of_context,kurasi_sintetis
+5173,Kenapa baterai HP saya cepat panas padahal baru dipakai sebentar?,out_of_context,kurasi_sintetis
+5174,Kenapa aplikasi mobile banking gagal terus saat mau transfer?,out_of_context,kurasi_sintetis
+5175,Min kenapa sinyal internet WiFi di rumah putus nyambung seharian?,out_of_context,kurasi_sintetis
+5176,Tolong catat orderan kirim teh celup 5 kotak ke Penang atas nama Siti,order,kurasi_sintetis
+5177,"My package to Malaysia has been stuck in customs for two weeks, please transfer me to support",escalation,kurasi_sintetis
+5178,"The skincare bottle inside my parcel leaked and the box arrived torn, I want to complain to admin",escalation,kurasi_sintetis
+5179,"Tracking number has not updated for 10 days, connect me to human customer service now",escalation,kurasi_sintetis
+5180,Bagaimana cara melacak nomor resi pengiriman paket kargo di GO Saudagar kak?,faq,kurasi_sintetis
+5181,Kenapa bahan mudah pecah dan cairan wajib dikemas ulang dengan bubble wrap berlapis?,faq,kurasi_sintetis
+5182,Apakah ada batas maksimal nilai barang bebas pajak de minimis untuk kiriman ke Korea?,faq,kurasi_sintetis
+5183,Bagaimana aturan pengemasan dan izin edar untuk pengiriman suplemen ke Malaysia min?,faq,kurasi_sintetis
+5184,"Aplikasi Tokopedia saya tidak bisa dibuka dan gagal login terus dari pagi, mohon bantuannya",out_of_context,kurasi_sintetis
+5185,"Akun Shopee di HP saya tiba-tiba keluar sendiri tidak bisa masuk, tolong dibantu ya min",out_of_context,kurasi_sintetis
+5186,Apakah benar minum air hangat di pagi hari bermanfaat untuk pencernaan tubuh?,out_of_context,kurasi_sintetis
+5187,Berapa takaran minum air putih yang sehat setiap hari menurut dokter?,out_of_context,kurasi_sintetis
+5188,Bantu cekin sisa tagihan paket pascabayar kartu Halo bulan ini dong min,out_of_context,kurasi_sintetis
+5189,"Permisi kak admin, selamat pagi",greeting,kurasi_sintetis
+5190,"Permisi min, halo selamat siang",greeting,kurasi_sintetis
+5191,Bolehkah kirim sambal terasi dan bumbu pecel ke Seoul Korea Selatan?,faq,kurasi_sintetis
+5192,Bolehkah kirim jamu herbal dan madu botolan ke Kuala Lumpur Malaysia?,faq,kurasi_sintetis
+5193,Bagaimana resep kue nastar keju yang lembut untuk lebaran?,out_of_context,kurasi_sintetis
+5194,Resep bumbu nasi uduk betawi dan ayam goreng lengkuas apa ya?,out_of_context,kurasi_sintetis
+5195,Boleh tanya bagaimana resep opor ayam kuah santan enak kak?,out_of_context,kurasi_sintetis
+5196,"Assalamualaikum min, halo kak",greeting,kurasi_sintetis
+5197,"Assalamualaikum wr wb, selamat siang",greeting,kurasi_sintetis
+5198,Berapa lama proses verifikasi resi hingga status disetujui admin?,faq,kurasi_sintetis
+5199,Bagaimana alur pengiriman barang dari pengumpulan hingga sampai ke tujuan?,faq,kurasi_sintetis
+5200,Min boleh cekin mention dan balasan akun Twitter saya dulu ya makasih,out_of_context,kurasi_sintetis
+5201,Tolong follback akun Twitter aku dong kak makasih,out_of_context,kurasi_sintetis
+5202,Admin cekin DM Instagram sama Facebook aku ya makasih banyak,out_of_context,kurasi_sintetis
+5203,Min boleh lihat video TikTok dan tweet Twitter terbaru saya ya makasih,out_of_context,kurasi_sintetis
+
+5204,"Akun Dana saya terkunci dan tidak bisa diakses sejak pagi, mohon bantuannya min",out_of_context,kurasi_sintetis
+5205,"Aplikasi OVO saya error saat mau top up saldo dari tadi, mohon bantuannya",out_of_context,kurasi_sintetis
+5206,"Akun Grab saya tiba-tiba terblokir dan keluar sendiri, mohon bantuannya kak",out_of_context,kurasi_sintetis
+5207,"Mobile banking Mandiri saya error terus tidak bisa transaksi, tolong bantuannya admin",out_of_context,kurasi_sintetis
+5208,"Tolong bantu hitung rumus matematika luas persegi panjang dan keliling lingkaran",out_of_context,kurasi_sintetis
+5209,"Permisi min, saya mau titip kirim paket baju ke Seoul Korea",order,kurasi_sintetis
+5210,"Mau kirim paket ke rumah adik saya di Johor Bahru Malaysia ya kak",order,kurasi_sintetis
+5211,"Kirimkan baju batik ke alamat penerima di Busan Korea Selatan min",order,kurasi_sintetis
+5212,"Permisi kak, saya pelanggan baru mau sapa admin dulu",greeting,kurasi_sintetis
+5213,"Halo admin, selamat pagi selamat bekerja",greeting,kurasi_sintetis
+5214,"Hai kak admin, salam kenal ya dari pelanggan baru",greeting,kurasi_sintetis
+5215,"Tolong hubungkan ke admin, pengiriman paket gagal pickup sejak kemarin",escalation,kurasi_sintetis
+5216,"Bagaimana aturan karantina pengiriman makanan olahan ke Korea dan Malaysia?",faq,kurasi_sintetis
