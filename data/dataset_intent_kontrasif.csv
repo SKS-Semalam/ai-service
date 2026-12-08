@@ -120,3 +120,45 @@ id,text,intent,sumber_data
 5134,Nak hantar pakaian 2 kotak ke Kuala Lumpur penerima Ahmad,order,kurasi_sintetis
 5135,"My parcel to Korea arrived damaged and broken, please connect me to admin",escalation,kurasi_sintetis
 5136,"Bungkusan saya ke Johor dah lewat seminggu belum sampai, tolong semak dengan admin",escalation,kurasi_sintetis
+5137,"Min pulsa XL saya kepotong padahal tidak berlangganan paket apapun",out_of_context,kurasi_sintetis
+5138,"Kuota data Tri saya hilang tiba-tiba setelah isi ulang pulsa",out_of_context,kurasi_sintetis
+5139,"Kenapa sinyal kartu Smartfren di rumah saya lemot banget hari ini",out_of_context,kurasi_sintetis
+5140,"Tolong bantu saldo rekening BRI saya terdebet otomatis tanpa transaksi",out_of_context,kurasi_sintetis
+5141,"Cara buka blokir mobile banking Mandiri yang salah PIN tiga kali gimana",out_of_context,kurasi_sintetis
+5142,"Kartu debit BNI saya patah, syarat ganti kartu baru di cabang apa saja",out_of_context,kurasi_sintetis
+5143,"Aplikasi e-wallet OVO saya error terus saat mau transfer ke bank",out_of_context,kurasi_sintetis
+5144,"Kenapa voucher gratis ongkir Shopee di akun saya tidak bisa dipakai",out_of_context,kurasi_sintetis
+5145,"Cara daftar iklan promo produk di Tokopedia seller center gimana ya",out_of_context,kurasi_sintetis
+5146,"Driver ojol GrabFood saya membatalkan pesanan sepihak, lapornya kemana",out_of_context,kurasi_sintetis
+5147,"Akun Netflix dan Spotify saya mendadak logout sendiri, tolong bantu",out_of_context,kurasi_sintetis
+5148,"Rekomendasi menu olahraga dan pola makan sehat untuk menurunkan berat badan",out_of_context,kurasi_sintetis
+5149,"Berapa nilai tukar euro dan yen Jepang hari ini di money changer",out_of_context,kurasi_sintetis
+5150,"Siapa pencetak gol terbanyak di Liga Inggris musim lalu",out_of_context,kurasi_sintetis
+5151,"Tolong buatkan puisi pendek tentang senja di pantai",out_of_context,kurasi_sintetis
+5152,"Cara memperbaiki error 404 saat deploy website React ke Vercel",out_of_context,kurasi_sintetis
+5153,"Bagaimana alur kerja bot WhatsApp ini untuk mencatat pesanan kiriman",faq,kurasi_sintetis
+5154,"Setelah data order dicatat status Pending, langkah selanjutnya apa min",faq,kurasi_sintetis
+5155,"Berapa lama proses verifikasi admin dari status Pending sampai disetujui",faq,kurasi_sintetis
+5156,"Kalau barang kiriman saya masuk kategori berisiko, proses pemeriksaannya bagaimana",faq,kurasi_sintetis
+5157,"Di mana lokasi drop point GO Saudagar untuk serah terima paket di Surabaya",faq,kurasi_sintetis
+5158,"Mengapa power bank dan baterai lepas dilarang di pengiriman kargo udara",faq,kurasi_sintetis
+5159,"Apakah obat resep dokter atau suplemen herbal perlu dokumen khusus ke Malaysia",faq,kurasi_sintetis
+5160,"What documents are required to ship cosmetics from Indonesia to South Korea",faq,kurasi_sintetis
+5161,"How long does air cargo shipping from Jakarta to Kuala Lumpur usually take",faq,kurasi_sintetis
+5162,"Berapa batas maksimal berat makanan olahan per pengiriman ke Korea Selatan",faq,kurasi_sintetis
+5163,"Apakah barang pecah belah seperti keramik wajib pakai packing kayu tambahan",faq,kurasi_sintetis
+5164,"Kalau penerima di Malaysia tidak di rumah saat kurir datang bagaimana",faq,kurasi_sintetis
+5165,"Alamat lengkap pengirim di Jl. Sudirman No. 18 Jakarta Selatan",order,kurasi_sintetis
+5166,"Alamat asal barang dari Jl. Kaliurang KM 6 Sleman Yogyakarta",order,kurasi_sintetis
+5167,"Alamat tujuan penerima di Jalan Bukit Bintang 55100 Kuala Lumpur Malaysia",order,kurasi_sintetis
+5168,"Tambahkan satu item lagi ke orderan saya: kopi bubuk Toraja 4 bungkus",order,kurasi_sintetis
+5169,"Sekalian masukkan keripik tempe 6 pcs ke daftar kiriman tadi kak",order,kurasi_sintetis
+5170,"Saya mau pesan pengiriman baju muslim 3 stel ke Incheon Korea Selatan",order,kurasi_sintetis
+5171,"Tolong proses kirim sepatu olahraga 1 pasang ke Johor Bahru atas nama Riko",order,kurasi_sintetis
+5172,"Pengirimnya Budi Santoso, alamat Jl. Diponegoro No. 12 Semarang",order,kurasi_sintetis
+5173,"Penerima Siti Nurhaliza no telp +60198765432 tujuan Shah Alam Selangor",order,kurasi_sintetis
+5174,"Mau kirim paket bumbu masak kering 2 kg ke Busan, data pengirim menyusul",order,kurasi_sintetis
+5175,"My shipment box to Busan arrived torn and some snacks are missing, need admin help",escalation,kurasi_sintetis
+5176,"The package I sent to Kuala Lumpur has been stuck at customs for two weeks, please escalate",escalation,kurasi_sintetis
+5177,"Barang saya pecah semua waktu sampai di Seoul padahal sudah bayar asuransi, minta admin cek",escalation,kurasi_sintetis
+5178,"Pengiriman alat kesehatan saya tertahan di bea cukai Malaysia, tolong hubungkan ke admin",escalation,kurasi_sintetis

@@ -1,7 +1,7 @@
 ,pred_order,pred_faq,pred_escalation,pred_out_of_context,pred_greeting,pred_other
-true_order,12,1,1,0,0,1
-true_faq,1,29,4,2,0,2
-true_escalation,0,1,27,1,0,1
-true_out_of_context,0,0,0,17,0,0
-true_greeting,0,1,0,0,9,1
-true_other,0,2,0,0,1,30
+true_order,17,0,0,0,0,0
+true_faq,1,22,0,0,0,0
+true_escalation,1,0,26,0,0,0
+true_out_of_context,0,0,0,22,0,1
+true_greeting,0,0,0,0,13,0
+true_other,0,1,0,0,0,26

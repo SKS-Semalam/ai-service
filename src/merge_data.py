@@ -48,16 +48,18 @@ _NON_CARGO_DOMAIN_RE = re.compile(
     r"\b(pulsa|kuota|simpati|telkomsel|indosat|indosar|im3|xl|axis|smartfren|puk|sinyal|4g|3g|2g|jaringan|lemot|"
     r"paketan data|paketan telpon|paketan telepon|paket data|paket internet|paketan flash|"
     r"kartu|roaming|sms|operator|nomor kartu|upgrade kartu|registrasi ke|masa tenggang|"
-    r"go\s*-?\s*jek|go\s*-?\s*pay|go\s*-?\s*food|go\s*-?\s*ride|go\s*-?\s*send|grab|grabid|ojek|driver|halte|"
+    r"go\s*-?\s*jek|go\s*-?\s*pay|go\s*-?\s*food|go\s*-?\s*ride|go\s*-?\s*send|grab|grabfood|grabid|ojek|driver|halte|"
+    r"bukalapak|tokopedia|shopee|lazada|blibli|jnt|j\s*&\s*t|jne|wahana|sicepat|si\s+cepat|anteraja|tiki|jtr|eress|lwe|\bjd\b|"
+    r"input resi manual|dc[_ ][a-z]+|gratis ongkir|gratis ongkos kirim|toko saya|belanja rp|kendaraan bermotor|bpkb|mendapatkan uang|returnya|untuk seller|"
     r"rekening|atm|edc|kertas thermal|kartu kredit|cicilan|debit|mutasi|mandiri|bca|bri|bni|ovo|gopay|"
-    r"pin\b|saldo|buku tabungan|setor tunai|"
+    r"pin\b|saldo|buku tabungan|setor tunai|card|verifikasi|"
     r"aplikasi|login|log in|logout|log out|akun|account|password|situs|website|\bweb\b|browser|klik|"
     r"topads|voucher|vocher|voucer|promo|promonya|cashback|flash sale|otp|suppr seller|iklan produk|"
-    r"spotify|spotifynya|penipuan online)\b",
+    r"spotify|spotifynya|penipuan online|ldr|es batu|bantu doa)\b",
     re.IGNORECASE,
 )
 
-_SOCIAL_MEDIA_DM_RE = re.compile(r"\b(dm|mention|inbox|twitter|instagram|ig\b|follow)\b", re.IGNORECASE)
+_SOCIAL_MEDIA_DM_RE = re.compile(r"\b(dm|dmnya|mention|inbox|twitter|instagram|ig\b|follow)\b", re.IGNORECASE)
 
 _LOGISTICS_CONTEXT_RE = re.compile(
     r"\b(resi|resinya|kurir|kurirnya|pengiriman|ekspedisi|jnt|j\s*&\s*t|jne|sicepat|anteraja|tiki|pos indonesia|"
@@ -80,6 +82,16 @@ _OTHER_CLEAN_RE = re.compile(
 )
 _ANGRY_COMPLAINT_RE = re.compile(
     r"\b(kecewa|parah|sakit hati|komplain|belum sampai|ga rela|tidak rela|lambat|rugi|bohong)\b",
+    re.IGNORECASE,
+)
+_STIF_FAQ_COMPLAINT_NOISE_RE = re.compile(
+    r"(belum sampai|gak sampai|ga sampe|tidak kunjung sampai|tidak dikirim|belum dikirim|blm dikirim|ngga di kirim|"
+    r"belum diterima|menghubungi kurir|diantar kurir|pengembaliannya|tidak ditemukan|belum juga update|nyampe seminggu|sampai seminggu|"
+    r"status sudah diterima.*belum|malah ditagih|selisih ongkir|merubah status menjadi terkirim|"
+    r"statusnya\s+(?:ga|gak|tidak)\s+berubah|masih\s+di\s+gudang|gak\s+jalan|tidak\s+jalan|tidak\s+memperbarui|resi\s+(?:jp|jb)|manifested|"
+    r"tidak update|misroute|claim|klaim|stuck|masih gini aja|masih begini saja|masih disimpan|"
+    r"obral harga|tidak ada pergerakan|ditelepon oleh cs|di telpon oleh cs|belum terima paket|"
+    r"unsuccessfull delivery|kenapa di tujuan|kenapa di destinationnya|kenapa nomor resi|kok gak sampai)",
     re.IGNORECASE,
 )
 
@@ -164,7 +176,10 @@ def _filter_stif_domain_hygiene(df_stif_raw: pd.DataFrame) -> tuple[pd.DataFrame
         if intent in ("escalation", "faq") and not _LOGISTICS_CONTEXT_RE.search(txt):
             breakdown["no_logistics_context"] += 1
             continue
-        if intent == "other" and (not _OTHER_CLEAN_RE.search(txt) or _ANGRY_COMPLAINT_RE.search(txt)):
+        if intent == "faq" and _STIF_FAQ_COMPLAINT_NOISE_RE.search(txt):
+            breakdown["no_logistics_context"] += 1
+            continue
+        if intent == "other" and (not _OTHER_CLEAN_RE.search(txt) or _ANGRY_COMPLAINT_RE.search(txt) or "?" in txt or len(txt) > 90):
             breakdown["no_logistics_context"] += 1
             continue
 
