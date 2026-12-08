@@ -8,8 +8,8 @@ Layanan inferensi berbasis **FastAPI (Python)** untuk proyek capstone **GO Sauda
 
 Admin GO Saudagar sebelumnya menginput rincian pengiriman pelanggan dan memeriksa kelayakan kepabeanan secara manual, yang lambat dan berisiko meloloskan barang terlarang/berbahaya.
 
-Layanan `ai-service` memproses pesan teks pelanggan WhatsApp (yang diteruskan oleh Backend Express.js) menggunakan arsitektur **Hybrid ML Intent Classifier (`intent-v5`) + RAG + LLM (9Router & Fallback)**:
-1. **Klasifikasi Intent & Routing Hybrid (`intent-v5`):** Model `LinearSVC_Calibrated_Tuned` (`scikit-learn==1.7.2`) mengklasifikasikan pesan ke 6 intent kontrak (`order`, `faq`, `escalation`, `out_of_context`, `greeting`, `other`). Salam (`greeting`) dan topik di luar layanan (`out_of_context`) yang lolos ambang kalibrasi OOF (`bypass_llm_threshold = 0.55`, *margin gate* `>= 0.15`, bukan pesan majemuk, dan tidak ada `pending_items`) dijawab secara deterministik tanpa memanggil LLM.
+Layanan `ai-service` memproses pesan teks pelanggan WhatsApp (yang diteruskan oleh Backend Express.js) menggunakan arsitektur **Hybrid ML Intent Classifier (`intent-v6`) + RAG + LLM (9Router & Fallback)**:
+1. **Klasifikasi Intent & Routing Hybrid (`intent-v6`):** Model `LinearSVC_Calibrated_Tuned` (`scikit-learn==1.7.2`) mengklasifikasikan pesan ke 6 intent kontrak (`order`, `faq`, `escalation`, `out_of_context`, `greeting`, `other`). Salam (`greeting`) dan topik di luar layanan (`out_of_context`) yang lolos ambang kalibrasi OOF (`bypass_llm_threshold = 0.60`, *margin gate* `>= 0.15`, bukan pesan majemuk, dan tidak ada `pending_items`) dijawab secara deterministik tanpa memanggil LLM.
 2. **Guardrail & Proteksi *State Guard*:** Menolak pertanyaan di luar topik (`out_of_context`) dan *prompt injection* secara sopan, serta menjaga konteks draf aktif (`pending_items`) dengan *escape hatch* pembatalan/komplain.
 3. **RAG Q&A:** Menjawab pertanyaan regulasi negara tujuan (`KR`/`MY`) dan FAQ GO Saudagar berdasarkan korpus lokal.
 4. **Ekstraksi JSON Terstruktur:** Mengubah teks bebas (dengan nomor telepon mentah yang dipertahankan oleh `normalize_text`) menjadi data pengiriman tervalidasi:
@@ -35,13 +35,13 @@ ai-service/
 │   ├── monitoring.py    # Telemetry in-memory thread-safe (/metrics: p50/p95 latensi, bypass & drift)
 │   ├── config.py        # Konfigurasi environment variable (.env)
 │   ├── schemas.py       # Skema Pydantic request/response (6 field pengiriman, intent, & risk)
-│   ├── preprocess.py    # Dual-path: normalize_text() untuk LLM, preprocess_for_intent() untuk intent-v5, & mask_pii()
-│   ├── intent.py        # Loader intent-v5 (SHA-256 verified), pure ML inference, State Guard, & hybrid router
+│   ├── preprocess.py    # Dual-path: normalize_text() untuk LLM, preprocess_for_intent() untuk intent-v6, & mask_pii()
+│   ├── intent.py        # Loader intent-v6 (SHA-256 verified), pure ML inference, State Guard, & hybrid router
 │   ├── llm.py           # NineRouterProvider, CosmosProvider, GeminiProvider, GroqProvider, prompt v2, & rekonsiliasi
 │   ├── rag.py           # Retriever TF-IDF ringan dengan isolasi koridor KR/MY
 │   ├── risk.py          # Hybrid risk scorer untuk /predict-risk
 │   ├── models/
-│   │   ├── intent_model.joblib       # Artefak model intent-v5 (LinearSVC_Calibrated_Tuned)
+│   │   ├── intent_model.joblib       # Artefak model intent-v6 (LinearSVC_Calibrated_Tuned)
 │   │   ├── intent_model.sha256       # Checksum SHA-256 intent_model.joblib
 │   │   ├── risk_model.joblib         # Artefak model risiko barang (HistGradientBoosting-ds)
 │   │   └── risk_model_lr_v1.joblib   # Artefak model risiko baseline
@@ -54,7 +54,7 @@ ai-service/
 │   │   ├── guardrail.json      # 12 skenario uji out-of-context
 │   │   └── rag_eval_cases.json # 27 skenario evaluasi RAG
 │   ├── test_api_chat.py          # Uji integrasi endpoint & guardrail
-│   ├── test_intent_hybrid.py     # Uji intent-v5, /predict-intent, /health, & hybrid routing /chat
+│   ├── test_intent_hybrid.py     # Uji intent-v6, /predict-intent, /health, & hybrid routing /chat
 │   ├── test_llm_fallback.py      # Uji fallback 9Router -> Cosmos -> Gemini (Groq opsional)
 │   ├── test_monitoring.py        # Uji telemetry /metrics, drift confidence, & rekonsiliasi
 │   ├── test_preprocess.py        # Uji normalisasi teks & masking PII
@@ -138,10 +138,10 @@ X-Internal-Key: <INTERNAL_API_KEY>
 
 | Method | Endpoint | Auth | Fungsi |
 |---|---|---|---|
-| `GET` | `/health` | Tidak | Cek status layanan, LLM (`ok`/`degraded`), `risk_model`, dan `intent-v3` |
+| `GET` | `/health` | Tidak | Cek status layanan, LLM (`ok`/`degraded`), `risk_model`, dan `intent-v6` |
 | `GET` | `/metrics` | `X-Internal-Key` | Telemetry latensi `p50`/`p95`, `bypass_rate_pct`, & sinyal drift confidence (`< 0,55`) |
 | `POST` | `/chat` | `X-Internal-Key` | Hybrid ML intent routing, guardrail, RAG Q&A, ekstraksi 6 field, dan rekonsiliasi eskalasi |
-| `POST` | `/predict-intent` | `X-Internal-Key` | Prediksi intent ML `intent-v3`, probabilitas 6 kelas, & keputusan routing hybrid |
+| `POST` | `/predict-intent` | `X-Internal-Key` | Prediksi intent ML `intent-v6`, probabilitas 6 kelas, & keputusan routing hybrid |
 | `POST` | `/extract` | `X-Internal-Key` | Ekstraksi teks bebas ke JSON (untuk evaluasi prompt/model) |
 | `POST` | `/predict-risk` | `X-Internal-Key` | Prediksi tingkat risiko barang (`low`/`medium`/`high`) dan `risk_score` |
 
@@ -159,7 +159,7 @@ curl -X POST "http://localhost:8000/predict-intent" \
 
 ### Preprocessing (`app/preprocess.py`)
 - **`normalize_text` (Jalur LLM):** Merapikan spasi dan memperluas singkatan umum (`brg` → `barang`, `almt` → `alamat`, `pngrm` → `pengirim`, `pnrm` → `penerima`) **tanpa menghapus nomor telepon** agar `no_telp_penerima` dapat diekstrak dengan utuh.
-- **`preprocess_for_intent` (Jalur `intent-v5`):** Identik dengan `model_intent/src/preprocess.py` (`NFKC` + hapus *zero-width*, masking `<email>`/`<telp>` untuk ID/KR/MY tanpa menyensor resi 12 digit, reduksi huruf berulang, normalisasi uang anti-overflow `450rb`/`1,5jt`, pemisahan angka–satuan, kamus slang WA, dan mempertahankan stopword).
+- **`preprocess_for_intent` (Jalur `intent-v6`):** Identik dengan `model_intent/src/preprocess.py` (`NFKC` + hapus *zero-width*, proteksi placeholder resi dummy STIF, masking `<email>`/`<telp>` untuk ID/KR/MY tanpa menyensor resi 12 digit, reduksi huruf berulang, normalisasi uang anti-overflow `450rb`/`1,5jt`, pemisahan angka–satuan, kamus slang WA terkurasi, dan mempertahankan stopword).
 - **`mask_pii`:** Helper untuk menyensor nomor telepon (`[PHONE]`) dan email (`[EMAIL]`) saat logging/anonimisasi.
 
 ### Korpus RAG (`app/corpus/`)
@@ -170,11 +170,11 @@ Menggunakan retriever TF-IDF ringan (`app/rag.py`):
 
 ---
 
-## 6. Model Intent (`intent-v5`) & Pengujian
+## 6. Model Intent (`intent-v6`) & Pengujian
 
-Artefak `app/models/intent_model.joblib` berasal dari `model_intent` (`LinearSVC_Calibrated_Tuned`, `scikit-learn==1.7.2`, `727` baris dataset gabungan bersih `2,37:1`):
-- **Hold-out Test (`n = 141`):** `Macro-F1 = 0,9050`, `Weighted-F1 = 0,9092`, `Accuracy = 90,78%`, `Log-Loss = 0,3108`, `ECE = 0,0957` (`faq Recall = 96,30%`).
-- **Kalibrasi OOF (`n = 586`):** `OOF Macro-F1 = 0,9202`, `OOF Log-Loss = 0,3670`, `OOF ECE = 0,1455`, dengan ambang `bypass_llm_threshold = 0,55` dan `route_specialist_threshold = 0,45`.
+Artefak `app/models/intent_model.joblib` berasal dari `model_intent` (`LinearSVC_Calibrated_Tuned`, `scikit-learn==1.7.2`, `708` baris dataset gabungan bersih `2,17:1`, ukuran `1.504,0 KB`):
+- **Hold-out Test (`n = 152`):** `Macro-F1 = 0,9185`, `Weighted-F1 = 0,9141`, `Accuracy = 91,45%`, `Log-Loss = 0,3508`, `ECE = 0,1252` (`greeting Recall = 96,00%`, `out_of_context F1 = 0,9434`).
+- **Kalibrasi OOF (`n = 556`):** `OOF Macro-F1 = 0,9102`, `OOF Log-Loss = 0,3737`, `OOF ECE = 0,1414`, dengan ambang `bypass_llm_threshold = 0,60` dan `route_specialist_threshold = 0,45`.
 
 ### Menjalankan Suite Uji
 

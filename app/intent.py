@@ -27,7 +27,7 @@ _MAX_INPUT_CHARS = 2000
 _MAX_PENDING_ITEMS = 10
 _BYPASS_MIN_MARGIN = 0.15
 _ESCALATION_ESCAPE_THRESHOLD = 0.80
-_DEFAULT_BYPASS_THRESHOLD = 0.55
+_DEFAULT_BYPASS_THRESHOLD = 0.60
 _DEFAULT_ROUTE_THRESHOLD = 0.45
 
 _BUNDLE_LOCK = threading.Lock()
@@ -220,7 +220,7 @@ def load_intent_bundle(
 load_intent_bundle.cache_clear = _clear_intent_bundle_cache  # type: ignore[attr-defined]
 
 
-def get_intent_model_version(default_version: str = "intent-v5") -> str:
+def get_intent_model_version(default_version: str = "intent-v6") -> str:
     bundle = load_intent_bundle()
     if bundle is None:
         return "unavailable"
@@ -246,7 +246,7 @@ def predict_intent_ml(
         return None
 
     model = bundle["model"]
-    version = str(bundle.get("model_version") or "intent-v5")
+    version = str(bundle.get("model_version") or "intent-v6")
     thresholds = bundle.get("routing_thresholds") or {}
     th = float(
         confidence_threshold
@@ -302,7 +302,7 @@ def predict_intent(
     thresholds = bundle.get("routing_thresholds") or {}
     bypass_th = float(thresholds.get("bypass_llm_threshold", _DEFAULT_BYPASS_THRESHOLD))
     route_th = float(thresholds.get("route_specialist_threshold", _DEFAULT_ROUTE_THRESHOLD))
-    version = str(bundle.get("model_version") or "intent-v5")
+    version = str(bundle.get("model_version") or "intent-v6")
 
     raw_msg = message[:_MAX_INPUT_CHARS] if isinstance(message, str) else ""
     cleaned = preprocess_for_intent(raw_msg)

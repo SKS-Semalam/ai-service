@@ -1,151 +1,132 @@
 {
-  "model_version": "intent-v5",
+  "model_version": "intent-v6",
   "selected_model": "LinearSVC_Calibrated_Tuned",
   "selection_rule": "cv_within_0.015_and_oof_ece<=0.15 -> max_oof_macro_f1 (tie: min_oof_log_loss)",
   "sklearn_version": "1.7.2",
-  "dataset_sha256": "ede3a8925e6166970921694bef2d8df1dfaa542533c3814f3f96d38f3f8d344d",
-  "model_sha256": "8cbca910d396f83eed69346582308238f550c6a64a92e94db970bfb06fa62e3a",
-  "trained_at": "2026-12-08T17:30:28.924545+00:00",
+  "dataset_sha256": "c321b08343458d1bd5beb3c5b3734eb11f6de8c7503590b325ff19e09a11b48d",
+  "model_sha256": "fe150100e663a956a52a795e5e1fbf171d8cee885628608205219375a37031ab",
+  "trained_at": "2026-12-08T22:51:07.240667+00:00",
   "preprocess_spec": {
     "function": "src.preprocess.preprocess_text",
     "max_input_chars": 2000
   },
   "merge_summary": {
-    "curated_rows_raw": 360,
-    "kontrasif_rows_raw": 188,
-    "stif_rows_raw": 1821,
-    "stif_need_review_dropped": 588,
-    "stif_rows_kept": 186,
-    "stif_hygiene_breakdown": {
-      "kept": 186,
-      "pair_conflict": 174,
-      "cs_agent_reply": 7,
-      "non_cargo_domain": 211,
-      "social_media_dm": 188,
-      "thank_you_as_escalation": 12,
-      "complaint_mislabeled_faq": 43,
-      "no_logistics_context": 412,
-      "need_review_dropped": 588
-    },
-    "stif_parallel_pairs_grouped": 69,
-    "label_conflicts_before_dedup": 0,
-    "duplicates_dropped": 7,
-    "merged_total_rows": 727,
-    "unique_groups": 631,
+    "merged_total_rows": 708,
+    "unique_groups": 607,
     "intent_distribution": {
-      "other": 161,
-      "faq": 150,
-      "escalation": 145,
-      "out_of_context": 127,
-      "order": 76,
-      "greeting": 68
+      "faq": 152,
+      "escalation": 146,
+      "out_of_context": 132,
+      "other": 129,
+      "order": 79,
+      "greeting": 70
     },
-    "imbalance_ratio_max_min": 2.37,
+    "imbalance_ratio_max_min": 2.17,
     "source_distribution": {
-      "kurasi_sintetis": 548,
-      "stif_indonesia_formal": 95,
-      "stif_indonesia_informal": 84
+      "kurasi_sintetis": 561,
+      "stif_indonesia_formal": 75,
+      "stif_indonesia_informal": 72
     },
     "split_distribution": {
-      "train_val": 586,
-      "test": 141
+      "train_val": 556,
+      "test": 152
     },
     "output_path": "data/merged_intent_dataset.csv"
   },
   "split_summary": {
     "split_source": "frozen column `split` in data/merged_intent_dataset.csv",
-    "train_val_rows": 586,
-    "test_rows": 141,
+    "train_val_rows": 556,
+    "test_rows": 152,
     "group_overlap": 0,
     "stif_parallel_pair_leakage": 0,
     "train_intent_counts": {
-      "other": 127,
-      "faq": 123,
+      "faq": 120,
       "escalation": 117,
-      "out_of_context": 103,
-      "order": 61,
-      "greeting": 55
+      "out_of_context": 105,
+      "other": 105,
+      "order": 64,
+      "greeting": 45
     },
     "test_intent_counts": {
-      "other": 34,
-      "escalation": 28,
-      "faq": 27,
-      "out_of_context": 24,
-      "order": 15,
-      "greeting": 13
+      "faq": 32,
+      "escalation": 29,
+      "out_of_context": 27,
+      "greeting": 25,
+      "other": 24,
+      "order": 15
     }
   },
   "d5_preprocessing_ablation_cv": {
     "basic_preprocessing": {
-      "cv_macro_f1_mean": 0.9047,
-      "cv_macro_f1_std": 0.0062,
-      "cv_accuracy_mean": 0.899,
-      "cv_minority_f1_mean": 0.914,
+      "cv_macro_f1_mean": 0.9006,
+      "cv_macro_f1_std": 0.0155,
+      "cv_accuracy_mean": 0.8991,
+      "cv_minority_f1_mean": 0.8962,
       "train_macro_f1_mean": 1.0,
-      "overfitting_gap_macro_f1": 0.0953
+      "overfitting_gap_macro_f1": 0.0994
     },
     "full_preprocessing": {
-      "cv_macro_f1_mean": 0.8894,
-      "cv_macro_f1_std": 0.0208,
-      "cv_accuracy_mean": 0.8813,
-      "cv_minority_f1_mean": 0.9039,
-      "train_macro_f1_mean": 0.9987,
-      "overfitting_gap_macro_f1": 0.1092
+      "cv_macro_f1_mean": 0.9072,
+      "cv_macro_f1_std": 0.0166,
+      "cv_accuracy_mean": 0.9029,
+      "cv_minority_f1_mean": 0.9143,
+      "train_macro_f1_mean": 0.9985,
+      "overfitting_gap_macro_f1": 0.0913
     },
-    "delta_macro_f1": -0.0153
+    "delta_macro_f1": 0.0066
   },
   "d12_imbalance_experiment_cv": {
     "class_weight_none": {
-      "cv_macro_f1_mean": 0.8844,
-      "cv_macro_f1_std": 0.0313,
-      "cv_accuracy_mean": 0.8762,
-      "cv_minority_f1_mean": 0.8949,
-      "train_macro_f1_mean": 0.9963,
-      "overfitting_gap_macro_f1": 0.1119
+      "cv_macro_f1_mean": 0.879,
+      "cv_macro_f1_std": 0.0202,
+      "cv_accuracy_mean": 0.883,
+      "cv_minority_f1_mean": 0.8668,
+      "train_macro_f1_mean": 0.9959,
+      "overfitting_gap_macro_f1": 0.1169
     },
     "class_weight_balanced": {
-      "cv_macro_f1_mean": 0.8894,
-      "cv_macro_f1_std": 0.0208,
-      "cv_accuracy_mean": 0.8813,
-      "cv_minority_f1_mean": 0.9039,
-      "train_macro_f1_mean": 0.9987,
-      "overfitting_gap_macro_f1": 0.1092
+      "cv_macro_f1_mean": 0.9072,
+      "cv_macro_f1_std": 0.0166,
+      "cv_accuracy_mean": 0.9029,
+      "cv_minority_f1_mean": 0.9143,
+      "train_macro_f1_mean": 0.9985,
+      "overfitting_gap_macro_f1": 0.0913
     },
-    "delta_macro_f1": 0.005,
-    "delta_minority_f1": 0.009
+    "delta_macro_f1": 0.0282,
+    "delta_minority_f1": 0.0475
   },
   "d8_baseline_cv_comparison": {
     "LogisticRegression": {
-      "cv_macro_f1_mean": 0.8894,
-      "cv_macro_f1_std": 0.0208,
-      "cv_accuracy_mean": 0.8813,
-      "cv_minority_f1_mean": 0.9039,
-      "train_macro_f1_mean": 0.9987,
-      "overfitting_gap_macro_f1": 0.1092
+      "cv_macro_f1_mean": 0.9072,
+      "cv_macro_f1_std": 0.0166,
+      "cv_accuracy_mean": 0.9029,
+      "cv_minority_f1_mean": 0.9143,
+      "train_macro_f1_mean": 0.9985,
+      "overfitting_gap_macro_f1": 0.0913
     },
     "LogisticRegression_Calibrated": {
-      "cv_macro_f1_mean": 0.8913,
-      "cv_macro_f1_std": 0.0169,
-      "cv_accuracy_mean": 0.8831,
-      "cv_minority_f1_mean": 0.9072,
-      "train_macro_f1_mean": 0.9986,
-      "overfitting_gap_macro_f1": 0.1073
+      "cv_macro_f1_mean": 0.9012,
+      "cv_macro_f1_std": 0.0132,
+      "cv_accuracy_mean": 0.8976,
+      "cv_minority_f1_mean": 0.9073,
+      "train_macro_f1_mean": 0.9985,
+      "overfitting_gap_macro_f1": 0.0973
     },
     "LinearSVC_Calibrated": {
-      "cv_macro_f1_mean": 0.9187,
-      "cv_macro_f1_std": 0.0224,
-      "cv_accuracy_mean": 0.9107,
-      "cv_minority_f1_mean": 0.9321,
+      "cv_macro_f1_mean": 0.909,
+      "cv_macro_f1_std": 0.0176,
+      "cv_accuracy_mean": 0.9065,
+      "cv_minority_f1_mean": 0.9113,
       "train_macro_f1_mean": 1.0,
-      "overfitting_gap_macro_f1": 0.0813
+      "overfitting_gap_macro_f1": 0.091
     },
     "ComplementNB": {
-      "cv_macro_f1_mean": 0.8546,
-      "cv_macro_f1_std": 0.0475,
-      "cv_accuracy_mean": 0.8487,
-      "cv_minority_f1_mean": 0.8532,
-      "train_macro_f1_mean": 0.9847,
-      "overfitting_gap_macro_f1": 0.13
+      "cv_macro_f1_mean": 0.849,
+      "cv_macro_f1_std": 0.0349,
+      "cv_accuracy_mean": 0.8511,
+      "cv_minority_f1_mean": 0.8349,
+      "train_macro_f1_mean": 0.9882,
+      "overfitting_gap_macro_f1": 0.1392
     }
   },
   "d13_hyperparameter_tuning_cv": {
@@ -154,340 +135,340 @@
         "clf__C": 5.0,
         "features__char_tfidf__min_df": 1,
         "features__char_tfidf__ngram_range": [
-          3,
+          2,
           5
         ]
       },
-      "cv_macro_f1_before": 0.8894,
-      "cv_macro_f1_after": 0.9063,
-      "delta_macro_f1": 0.0169,
+      "cv_macro_f1_before": 0.9072,
+      "cv_macro_f1_after": 0.9107,
+      "delta_macro_f1": 0.0035,
       "full_train_macro_f1": 1.0,
-      "overfitting_gap_macro_f1": 0.0937,
-      "oof_macro_f1": 0.9032,
-      "oof_log_loss": 0.4832,
-      "oof_ece": 0.2109,
-      "oof_brier": 0.2183
+      "overfitting_gap_macro_f1": 0.0893,
+      "oof_macro_f1": 0.9089,
+      "oof_log_loss": 0.4804,
+      "oof_ece": 0.2224,
+      "oof_brier": 0.2127
     },
     "LogisticRegression_Calibrated_Tuned": {
       "best_params": {
-        "clf__estimator__C": 2.0,
-        "features__char_tfidf__min_df": 1,
-        "features__char_tfidf__ngram_range": [
-          3,
-          5
-        ]
-      },
-      "cv_macro_f1_before": 0.8913,
-      "cv_macro_f1_after": 0.8998,
-      "delta_macro_f1": 0.0085,
-      "full_train_macro_f1": 1.0,
-      "overfitting_gap_macro_f1": 0.1002,
-      "oof_macro_f1": 0.8971,
-      "oof_log_loss": 0.3997,
-      "oof_ece": 0.1501,
-      "oof_brier": 0.1933
-    },
-    "LinearSVC_Calibrated_Tuned": {
-      "best_params": {
-        "clf__estimator__C": 1.5,
-        "features__char_tfidf__min_df": 1,
+        "clf__estimator__C": 1.0,
+        "features__char_tfidf__min_df": 2,
         "features__char_tfidf__ngram_range": [
           2,
           5
         ]
       },
-      "cv_macro_f1_before": 0.9187,
-      "cv_macro_f1_after": 0.9228,
-      "delta_macro_f1": 0.0041,
+      "cv_macro_f1_before": 0.9012,
+      "cv_macro_f1_after": 0.9095,
+      "delta_macro_f1": 0.0083,
+      "full_train_macro_f1": 0.9985,
+      "overfitting_gap_macro_f1": 0.089,
+      "oof_macro_f1": 0.9077,
+      "oof_log_loss": 0.4058,
+      "oof_ece": 0.1637,
+      "oof_brier": 0.1947
+    },
+    "LinearSVC_Calibrated_Tuned": {
+      "best_params": {
+        "clf__estimator__C": 0.5,
+        "features__char_tfidf__min_df": 2,
+        "features__char_tfidf__ngram_range": [
+          2,
+          5
+        ]
+      },
+      "cv_macro_f1_before": 0.909,
+      "cv_macro_f1_after": 0.9113,
+      "delta_macro_f1": 0.0023,
       "full_train_macro_f1": 1.0,
-      "overfitting_gap_macro_f1": 0.0772,
-      "oof_macro_f1": 0.9202,
-      "oof_log_loss": 0.367,
-      "oof_ece": 0.1455,
-      "oof_brier": 0.1707
+      "overfitting_gap_macro_f1": 0.0887,
+      "oof_macro_f1": 0.9102,
+      "oof_log_loss": 0.3737,
+      "oof_ece": 0.1414,
+      "oof_brier": 0.1724
     }
   },
   "d19_oof_confidence_threshold_curve": [
     {
       "threshold": 0.45,
-      "coverage_pct": 96.93,
-      "accuracy_above_threshold_pct": 92.78,
-      "low_confidence_pct": 3.07
+      "coverage_pct": 95.5,
+      "accuracy_above_threshold_pct": 92.66,
+      "low_confidence_pct": 4.5
     },
     {
       "threshold": 0.5,
-      "coverage_pct": 92.66,
-      "accuracy_above_threshold_pct": 94.11,
-      "low_confidence_pct": 7.34
+      "coverage_pct": 91.19,
+      "accuracy_above_threshold_pct": 94.67,
+      "low_confidence_pct": 8.81
     },
     {
       "threshold": 0.55,
-      "coverage_pct": 88.05,
-      "accuracy_above_threshold_pct": 95.74,
-      "low_confidence_pct": 11.95
+      "coverage_pct": 87.05,
+      "accuracy_above_threshold_pct": 95.87,
+      "low_confidence_pct": 12.95
     },
     {
       "threshold": 0.6,
-      "coverage_pct": 82.08,
-      "accuracy_above_threshold_pct": 96.47,
-      "low_confidence_pct": 17.92
+      "coverage_pct": 81.47,
+      "accuracy_above_threshold_pct": 97.79,
+      "low_confidence_pct": 18.53
     },
     {
       "threshold": 0.65,
-      "coverage_pct": 76.45,
-      "accuracy_above_threshold_pct": 97.54,
-      "low_confidence_pct": 23.55
+      "coverage_pct": 76.8,
+      "accuracy_above_threshold_pct": 97.89,
+      "low_confidence_pct": 23.2
     },
     {
       "threshold": 0.7,
-      "coverage_pct": 68.94,
-      "accuracy_above_threshold_pct": 98.02,
-      "low_confidence_pct": 31.06
+      "coverage_pct": 71.58,
+      "accuracy_above_threshold_pct": 98.49,
+      "low_confidence_pct": 28.42
     },
     {
       "threshold": 0.75,
-      "coverage_pct": 62.46,
-      "accuracy_above_threshold_pct": 98.63,
-      "low_confidence_pct": 37.54
+      "coverage_pct": 63.13,
+      "accuracy_above_threshold_pct": 98.86,
+      "low_confidence_pct": 36.87
     },
     {
       "threshold": 0.8,
-      "coverage_pct": 53.41,
-      "accuracy_above_threshold_pct": 99.04,
-      "low_confidence_pct": 46.59
+      "coverage_pct": 52.52,
+      "accuracy_above_threshold_pct": 99.32,
+      "low_confidence_pct": 47.48
     },
     {
       "threshold": 0.85,
-      "coverage_pct": 40.96,
+      "coverage_pct": 39.57,
       "accuracy_above_threshold_pct": 100.0,
-      "low_confidence_pct": 59.04
+      "low_confidence_pct": 60.43
     },
     {
       "threshold": 0.9,
-      "coverage_pct": 23.72,
+      "coverage_pct": 23.56,
       "accuracy_above_threshold_pct": 100.0,
-      "low_confidence_pct": 76.28
+      "low_confidence_pct": 76.44
     }
   ],
   "d19_routing_threshold_selection": {
     "note": "Ambang ini adalah rekomendasi berbasis OOF untuk AI service; model_intent tidak melakukan routing.",
     "rule": {
-      "bypass": "smallest th >= 0.55 on OOF greeting/out_of_context with count >= 10 and precision >= 0.96 (fallback 0.75)",
+      "bypass": "smallest th >= 0.55 on OOF greeting/out_of_context with count >= 10 and precision >= 0.985 (fallback 0.75)",
       "route_specialist": "smallest th >= 0.45 on OOF all predictions with accuracy >= 0.88 (fallback 0.60)"
     },
     "selected": {
-      "bypass_llm_threshold": 0.55,
+      "bypass_llm_threshold": 0.6,
       "route_specialist_threshold": 0.45
     },
     "bypass_route_oof_curve": [
       {
         "threshold": 0.55,
-        "count": 131,
-        "precision": 0.9847,
-        "route_coverage_pct": 85.62
+        "count": 128,
+        "precision": 0.9766,
+        "route_coverage_pct": 86.49
       },
       {
         "threshold": 0.6,
-        "count": 124,
-        "precision": 0.9839,
-        "route_coverage_pct": 81.05
+        "count": 119,
+        "precision": 0.9916,
+        "route_coverage_pct": 80.41
       },
       {
         "threshold": 0.65,
-        "count": 114,
-        "precision": 0.9825,
-        "route_coverage_pct": 74.51
+        "count": 109,
+        "precision": 1.0,
+        "route_coverage_pct": 73.65
       },
       {
         "threshold": 0.7,
-        "count": 103,
-        "precision": 0.9903,
-        "route_coverage_pct": 67.32
+        "count": 104,
+        "precision": 1.0,
+        "route_coverage_pct": 70.27
       },
       {
         "threshold": 0.75,
-        "count": 89,
+        "count": 87,
         "precision": 1.0,
-        "route_coverage_pct": 58.17
+        "route_coverage_pct": 58.78
       },
       {
         "threshold": 0.8,
-        "count": 68,
+        "count": 65,
         "precision": 1.0,
-        "route_coverage_pct": 44.44
+        "route_coverage_pct": 43.92
       },
       {
         "threshold": 0.85,
-        "count": 54,
+        "count": 41,
         "precision": 1.0,
-        "route_coverage_pct": 35.29
+        "route_coverage_pct": 27.7
       },
       {
         "threshold": 0.9,
-        "count": 25,
+        "count": 17,
         "precision": 1.0,
-        "route_coverage_pct": 16.34
+        "route_coverage_pct": 11.49
       }
     ],
     "specialist_oof_curve": [
       {
         "threshold": 0.45,
-        "count": 568,
-        "accuracy": 0.9278,
-        "coverage_pct": 96.93
+        "count": 531,
+        "accuracy": 0.9266,
+        "coverage_pct": 95.5
       },
       {
         "threshold": 0.5,
-        "count": 543,
-        "accuracy": 0.9411,
-        "coverage_pct": 92.66
+        "count": 507,
+        "accuracy": 0.9467,
+        "coverage_pct": 91.19
       },
       {
         "threshold": 0.55,
-        "count": 516,
-        "accuracy": 0.9574,
-        "coverage_pct": 88.05
+        "count": 484,
+        "accuracy": 0.9587,
+        "coverage_pct": 87.05
       },
       {
         "threshold": 0.6,
-        "count": 481,
-        "accuracy": 0.9647,
-        "coverage_pct": 82.08
+        "count": 453,
+        "accuracy": 0.9779,
+        "coverage_pct": 81.47
       },
       {
         "threshold": 0.65,
-        "count": 448,
-        "accuracy": 0.9754,
-        "coverage_pct": 76.45
+        "count": 427,
+        "accuracy": 0.9789,
+        "coverage_pct": 76.8
       },
       {
         "threshold": 0.7,
-        "count": 404,
-        "accuracy": 0.9802,
-        "coverage_pct": 68.94
+        "count": 398,
+        "accuracy": 0.9849,
+        "coverage_pct": 71.58
       },
       {
         "threshold": 0.75,
-        "count": 366,
-        "accuracy": 0.9863,
-        "coverage_pct": 62.46
+        "count": 351,
+        "accuracy": 0.9886,
+        "coverage_pct": 63.13
       },
       {
         "threshold": 0.8,
-        "count": 313,
-        "accuracy": 0.9904,
-        "coverage_pct": 53.41
+        "count": 292,
+        "accuracy": 0.9932,
+        "coverage_pct": 52.52
       },
       {
         "threshold": 0.85,
-        "count": 240,
+        "count": 220,
         "accuracy": 1.0,
-        "coverage_pct": 40.96
+        "coverage_pct": 39.57
       },
       {
         "threshold": 0.9,
-        "count": 139,
+        "count": 131,
         "accuracy": 1.0,
-        "coverage_pct": 23.72
+        "coverage_pct": 23.56
       }
     ]
   },
   "routing_thresholds": {
-    "bypass_llm_threshold": 0.55,
+    "bypass_llm_threshold": 0.6,
     "route_specialist_threshold": 0.45
   },
   "d8_d14_holdout_test_comparison": {
     "LogisticRegression": {
-      "test_macro_f1": 0.8885,
-      "test_weighted_f1": 0.8887,
-      "test_accuracy": 0.8865,
-      "test_log_loss": 0.6597,
-      "test_ece": 0.3062,
-      "test_brier": 0.3016,
-      "train_time_ms": 681.3,
-      "infer_ms_per_sample": 0.2145,
-      "model_size_kb": 498.1
+      "test_macro_f1": 0.9044,
+      "test_weighted_f1": 0.9014,
+      "test_accuracy": 0.9013,
+      "test_log_loss": 0.6867,
+      "test_ece": 0.3353,
+      "test_brier": 0.3143,
+      "train_time_ms": 754.9,
+      "infer_ms_per_sample": 0.4848,
+      "model_size_kb": 483.3
     },
     "LogisticRegression_Calibrated": {
-      "test_macro_f1": 0.8933,
-      "test_weighted_f1": 0.895,
-      "test_accuracy": 0.8936,
-      "test_log_loss": 0.3849,
-      "test_ece": 0.1197,
-      "test_brier": 0.1915,
-      "train_time_ms": 2691.9,
-      "infer_ms_per_sample": 0.322,
-      "model_size_kb": 1876.2
+      "test_macro_f1": 0.8981,
+      "test_weighted_f1": 0.8936,
+      "test_accuracy": 0.8947,
+      "test_log_loss": 0.3883,
+      "test_ece": 0.1225,
+      "test_brier": 0.1815,
+      "train_time_ms": 3075.6,
+      "infer_ms_per_sample": 0.4265,
+      "model_size_kb": 1816.2
     },
     "LinearSVC_Calibrated": {
-      "test_macro_f1": 0.905,
-      "test_weighted_f1": 0.9092,
-      "test_accuracy": 0.9078,
-      "test_log_loss": 0.3124,
-      "test_ece": 0.096,
-      "test_brier": 0.1552,
-      "train_time_ms": 537.9,
-      "infer_ms_per_sample": 0.2826,
-      "model_size_kb": 1921.4
+      "test_macro_f1": 0.931,
+      "test_weighted_f1": 0.9277,
+      "test_accuracy": 0.9276,
+      "test_log_loss": 0.3377,
+      "test_ece": 0.1322,
+      "test_brier": 0.157,
+      "train_time_ms": 709.8,
+      "infer_ms_per_sample": 0.4111,
+      "model_size_kb": 1860.5
     },
     "ComplementNB": {
-      "test_macro_f1": 0.8234,
-      "test_weighted_f1": 0.828,
-      "test_accuracy": 0.8298,
-      "test_log_loss": 0.6347,
-      "test_ece": 0.1799,
-      "test_brier": 0.3003,
-      "train_time_ms": 200.7,
-      "infer_ms_per_sample": 0.2268,
-      "model_size_kb": 674.2
+      "test_macro_f1": 0.8176,
+      "test_weighted_f1": 0.8205,
+      "test_accuracy": 0.8224,
+      "test_log_loss": 0.7284,
+      "test_ece": 0.2123,
+      "test_brier": 0.3414,
+      "train_time_ms": 269.3,
+      "infer_ms_per_sample": 0.2785,
+      "model_size_kb": 651.4
     },
     "LogisticRegression_Tuned": {
-      "test_macro_f1": 0.8955,
-      "test_weighted_f1": 0.9013,
-      "test_accuracy": 0.9007,
-      "test_log_loss": 0.4287,
-      "test_ece": 0.1666,
-      "test_brier": 0.1962,
-      "train_time_ms": 702.1,
-      "infer_ms_per_sample": 0.2179,
-      "model_size_kb": 475.8
+      "test_macro_f1": 0.9109,
+      "test_weighted_f1": 0.9077,
+      "test_accuracy": 0.9079,
+      "test_log_loss": 0.4412,
+      "test_ece": 0.1842,
+      "test_brier": 0.199,
+      "train_time_ms": 901.5,
+      "infer_ms_per_sample": 0.3107,
+      "model_size_kb": 482.8
     },
     "LogisticRegression_Calibrated_Tuned": {
-      "test_macro_f1": 0.8933,
-      "test_weighted_f1": 0.8945,
-      "test_accuracy": 0.8936,
-      "test_log_loss": 0.3778,
-      "test_ece": 0.1208,
-      "test_brier": 0.188,
-      "train_time_ms": 3464.1,
-      "infer_ms_per_sample": 0.2365,
-      "model_size_kb": 1781.0
+      "test_macro_f1": 0.8868,
+      "test_weighted_f1": 0.8807,
+      "test_accuracy": 0.8816,
+      "test_log_loss": 0.3952,
+      "test_ece": 0.1044,
+      "test_brier": 0.1861,
+      "train_time_ms": 2399.9,
+      "infer_ms_per_sample": 0.344,
+      "model_size_kb": 1459.9
     },
     "LinearSVC_Calibrated_Tuned": {
-      "test_macro_f1": 0.905,
-      "test_weighted_f1": 0.9092,
-      "test_accuracy": 0.9078,
-      "test_log_loss": 0.3108,
-      "test_ece": 0.0957,
-      "test_brier": 0.1543,
-      "train_time_ms": 538.1,
-      "infer_ms_per_sample": 0.2585,
-      "model_size_kb": 1904.1
+      "test_macro_f1": 0.9185,
+      "test_weighted_f1": 0.9141,
+      "test_accuracy": 0.9145,
+      "test_log_loss": 0.3508,
+      "test_ece": 0.1252,
+      "test_brier": 0.1652,
+      "train_time_ms": 646.0,
+      "infer_ms_per_sample": 0.4056,
+      "model_size_kb": 1504.0
     }
   },
   "d14_best_model_calibration_test": {
-    "test_log_loss": 0.3108,
-    "test_ece": 0.0957,
-    "test_brier": 0.1543,
+    "test_log_loss": 0.3508,
+    "test_ece": 0.1252,
+    "test_brier": 0.1652,
     "threshold_performance": {
-      "bypass_threshold": 0.55,
-      "test_bypass_count": 28,
-      "test_bypass_coverage_pct": 19.86,
+      "bypass_threshold": 0.6,
+      "test_bypass_count": 42,
+      "test_bypass_coverage_pct": 27.63,
       "test_bypass_precision_pct": 100.0,
       "specialist_threshold": 0.45,
-      "test_specialist_count": 138,
-      "test_specialist_coverage_pct": 97.87,
-      "test_specialist_accuracy_pct": 91.3
+      "test_specialist_count": 150,
+      "test_specialist_coverage_pct": 98.68,
+      "test_specialist_accuracy_pct": 92.0
     }
   },
   "d14_best_model_per_class_test": {
@@ -498,142 +479,142 @@
       "support": 15
     },
     "faq": {
-      "precision": 0.8387,
-      "recall": 0.963,
-      "f1": 0.8966,
-      "support": 27
+      "precision": 0.9259,
+      "recall": 0.7812,
+      "f1": 0.8475,
+      "support": 32
     },
     "escalation": {
-      "precision": 0.7879,
-      "recall": 0.9286,
-      "f1": 0.8525,
-      "support": 28
+      "precision": 0.8235,
+      "recall": 0.9655,
+      "f1": 0.8889,
+      "support": 29
     },
     "out_of_context": {
-      "precision": 0.9545,
-      "recall": 0.875,
-      "f1": 0.913,
-      "support": 24
+      "precision": 0.9615,
+      "recall": 0.9259,
+      "f1": 0.9434,
+      "support": 27
     },
     "greeting": {
       "precision": 1.0,
-      "recall": 0.7692,
-      "f1": 0.8696,
-      "support": 13
+      "recall": 0.96,
+      "f1": 0.9796,
+      "support": 25
     },
     "other": {
-      "precision": 1.0,
-      "recall": 0.9412,
-      "f1": 0.9697,
-      "support": 34
+      "precision": 0.8571,
+      "recall": 1.0,
+      "f1": 0.9231,
+      "support": 24
     }
   },
   "d14_error_analysis_misclassified_test": [
     {
       "dataset_asal": "dataset_intent.csv",
-      "id": 16,
-      "text": "Mau jastip snack indonesia dikirim ke Penang Malaysia",
+      "id": 22,
+      "text": "Bisa proses pengiriman tas ransel ke Daegu Korea Selatan?",
       "true": "order",
       "pred": "faq",
-      "confidence": 0.7036
+      "confidence": 0.7912
     },
     {
       "dataset_asal": "dataset_intent.csv",
-      "id": 49,
-      "text": "Kirim ke rumah saudara di Melaka Malaysia ya min",
+      "id": 47,
+      "text": "Tambah item lagi kak: cokelat 5 batang",
       "true": "order",
-      "pred": "faq",
-      "confidence": 0.5432
+      "pred": "other",
+      "confidence": 0.705
     },
     {
       "dataset_asal": "dataset_intent.csv",
-      "id": 153,
-      "text": "Butuh penanganan khusus untuk pengiriman alat medis ke Malaysia",
-      "true": "escalation",
-      "pred": "faq",
-      "confidence": 0.5425
-    },
-    {
-      "dataset_asal": "dataset_intent.csv",
-      "id": 225,
-      "text": "Tolong hitung luas lingkaran dengan jari-jari 14 cm",
-      "true": "out_of_context",
-      "pred": "escalation",
-      "confidence": 0.5055
-    },
-    {
-      "dataset_asal": "dataset_intent.csv",
-      "id": 268,
-      "text": "Permisi, saya pelanggan baru nih",
-      "true": "greeting",
-      "pred": "escalation",
-      "confidence": 0.7226
-    },
-    {
-      "dataset_asal": "dataset_intent.csv",
-      "id": 286,
-      "text": "Permisi, apakah layanan chat sudah aktif?",
-      "true": "greeting",
-      "pred": "faq",
-      "confidence": 0.6297
-    },
-    {
-      "dataset_asal": "dataset_intent.csv",
-      "id": 293,
-      "text": "Hai, ada yang bisa saya tanyakan?",
-      "true": "greeting",
-      "pred": "escalation",
-      "confidence": 0.8086
-    },
-    {
-      "dataset_asal": "dataset_intent_kontrasif.csv",
-      "id": 5035,
-      "text": "Pengiriman sudah molor hampir dua minggu kapan ada kepastiannya",
-      "true": "escalation",
-      "pred": "faq",
-      "confidence": 0.4166
-    },
-    {
-      "dataset_asal": "dataset_intent_kontrasif.csv",
-      "id": 5104,
-      "text": "Akun Gojek saya tidak bisa login dari tadi pagi, mohon bantuannya",
-      "true": "out_of_context",
-      "pred": "escalation",
-      "confidence": 0.7635
-    },
-    {
-      "dataset_asal": "dataset_intent_kontrasif.csv",
-      "id": 5184,
-      "text": "Aplikasi Tokopedia saya tidak bisa dibuka dan gagal login terus dari pagi, mohon bantuannya",
-      "true": "out_of_context",
-      "pred": "escalation",
-      "confidence": 0.5534
-    },
-    {
-      "dataset_asal": "stif_indonesia_cleaned.csv",
-      "id": 1485,
-      "text": "tolong dicek min jb 08123456789, masa masih dalam satu kota, nyampe seminggu sih ngirimnya? udah itu dikirim ke luar kota lagi gimana ni?",
+      "id": 112,
+      "text": "Bagaimana jika barang kiriman saya ternyata butuh pemeriksaan admin?",
       "true": "faq",
       "pred": "escalation",
-      "confidence": 0.7242
+      "confidence": 0.4807
+    },
+    {
+      "dataset_asal": "dataset_intent.csv",
+      "id": 167,
+      "text": "Bisa telepon atau chat langsung sama admin GO Saudagar?",
+      "true": "escalation",
+      "pred": "faq",
+      "confidence": 0.5567
+    },
+    {
+      "dataset_asal": "dataset_intent.csv",
+      "id": 253,
+      "text": "Siang kak",
+      "true": "greeting",
+      "pred": "other",
+      "confidence": 0.5018
+    },
+    {
+      "dataset_asal": "dataset_intent_kontrasif.csv",
+      "id": 5112,
+      "text": "Sudah saya kirim pesan di DM Twitter dan inbox IG ya min tolong dicek makasih",
+      "true": "out_of_context",
+      "pred": "other",
+      "confidence": 0.3946
+    },
+    {
+      "dataset_asal": "dataset_intent_kontrasif.csv",
+      "id": 5146,
+      "text": "Min tolong bantu lihat mention aku di IG ya terima kasih",
+      "true": "out_of_context",
+      "pred": "other",
+      "confidence": 0.5846
     },
     {
       "dataset_asal": "stif_indonesia_cleaned.csv",
-      "id": 1577,
-      "text": "gapaham dengan keneeqmatan awal bulan ini, terima kasih makan siang saya hari ini cuma keluar seribu gopek",
-      "true": "other",
+      "id": 450,
+      "text": "cara input resi manual j & t gimana min?",
+      "true": "faq",
       "pred": "out_of_context",
-      "confidence": 0.5487
+      "confidence": 0.4684
     },
     {
       "dataset_asal": "stif_indonesia_cleaned.csv",
-      "id": 1985,
-      "text": "belum ada data / dokumen tambahan yang diajukan oleh pihak ke sistem kami. silahkan ditindaklanjuti ke pihak pos untuk segera ajukan data / respons di sistem. terima kasih.",
-      "true": "other",
+      "id": 451,
+      "text": "cara input resi manual j & t bagaimana, admin?",
+      "true": "faq",
       "pred": "escalation",
-      "confidence": 0.5448
+      "confidence": 0.5301
+    },
+    {
+      "dataset_asal": "stif_indonesia_cleaned.csv",
+      "id": 630,
+      "text": "min untuk resi jp 08123456789 estimasi berapa hari nyampe nya?",
+      "true": "faq",
+      "pred": "escalation",
+      "confidence": 0.5998
+    },
+    {
+      "dataset_asal": "stif_indonesia_cleaned.csv",
+      "id": 631,
+      "text": "admin. untuk resi jp 08123456789, estimasinya berapa hari sampai?",
+      "true": "faq",
+      "pred": "escalation",
+      "confidence": 0.6789
+    },
+    {
+      "dataset_asal": "stif_indonesia_cleaned.csv",
+      "id": 782,
+      "text": "hai min, mohon info untuk resi jd 08123456789 apakah akan diantarkan ke tujuan hari ini? terima kasih",
+      "true": "faq",
+      "pred": "escalation",
+      "confidence": 0.6059
+    },
+    {
+      "dataset_asal": "stif_indonesia_cleaned.csv",
+      "id": 783,
+      "text": "hi admin. mohon informasikan untuk resi jd 08123456789 apakah akan diantarkan ke tujuan hari ini? terima kasih.",
+      "true": "faq",
+      "pred": "escalation",
+      "confidence": 0.5353
     }
   ],
   "artifact_path": "artifacts/intent_model.joblib",
-  "artifact_size_kb": 1904.6
+  "artifact_size_kb": 1504.5
 }

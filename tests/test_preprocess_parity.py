@@ -15,6 +15,7 @@ GOLDEN_PREPROCESS_CASES: list[tuple[str, str]] = [
     ("hubungi 08123456\n2 pcs baju", "hubungi 08123456 2 pcs baju"),
     ("hubungi 0812345678\n2 pcs baju", "hubungi <telp> 2 pcs baju"),
     ("resi 120812345678", "resi 120812345678"),
+    ("resi jp 08123456789", "resi jp resi dummy"),
     ("3 bijiii", "3 pcs"),
     ("450rbbb", "450000"),
     ("1,500rb", "1500000"),

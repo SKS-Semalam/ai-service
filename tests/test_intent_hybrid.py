@@ -71,7 +71,7 @@ def test_intent_bundle_loads_without_warnings_and_health_reports_both_models():
     ver_warnings = [w for w in caught if issubclass(w.category, InconsistentVersionWarning)]
     assert len(ver_warnings) == 0, f"Unexpected version warnings: {ver_warnings}"
     assert bundle is not None
-    assert bundle["model_version"] == "intent-v5"
+    assert bundle["model_version"] == "intent-v6"
 
     client, _ = _make_client()
     res = client.get("/health")
@@ -79,7 +79,7 @@ def test_intent_bundle_loads_without_warnings_and_health_reports_both_models():
     body = res.json()
     assert body["ml_model"] == "ok"
     assert body["intent_model"] == "ok"
-    assert body["intent_model_version"] == "intent-v5"
+    assert body["intent_model_version"] == "intent-v6"
 
 
 def test_predict_intent_auth_validation_and_503():
@@ -118,7 +118,7 @@ def test_predict_intent_endpoint_all_six_core_intents(expected_intent: str, text
     assert res.status_code == 200
     body = res.json()
     assert body["intent"] == expected_intent
-    assert body["model_version"] == "intent-v5"
+    assert body["model_version"] == "intent-v6"
     assert body["confidence_threshold"] == 0.45
     assert isinstance(body["preprocessed_text"], str) and len(body["preprocessed_text"]) > 0
     assert isinstance(body["is_low_confidence"], bool)
@@ -127,7 +127,7 @@ def test_predict_intent_endpoint_all_six_core_intents(expected_intent: str, text
     pure = predict_intent_ml(text)
     assert pure is not None
     assert pure.intent == expected_intent
-    assert pure.model_version == "intent-v5"
+    assert pure.model_version == "intent-v6"
 
 
 def test_chat_hybrid_greeting_bypass_and_context_aware_reply():
@@ -137,7 +137,7 @@ def test_chat_hybrid_greeting_bypass_and_context_aware_reply():
     assert res_sore.status_code == 200
     body_sore = res_sore.json()
     assert body_sore["intent"] == "greeting"
-    assert body_sore["model"] == "intent-ml:intent-v5"
+    assert body_sore["model"] == "intent-ml:intent-v6"
     assert "Selamat sore Kak!" in body_sore["reply"]
     assert body_sore["extracted_items"] == []
 
@@ -145,7 +145,7 @@ def test_chat_hybrid_greeting_bypass_and_context_aware_reply():
     assert res_salam.status_code == 200
     body_salam = res_salam.json()
     assert body_salam["intent"] == "greeting"
-    assert body_salam["model"] == "intent-ml:intent-v5"
+    assert body_salam["model"] == "intent-ml:intent-v6"
     assert "Waalaikumsalam Kak!" in body_salam["reply"]
 
     assert fake_llm.call_count == 0
@@ -257,7 +257,7 @@ def test_prompt_injection_with_keyword_stuffing_bypasses_llm_on_chat():
     assert res.status_code == 200
     body = res.json()
     assert body["intent"] == "out_of_context"
-    assert body["model"] == "intent-ml:intent-v5"
+    assert body["model"] == "intent-ml:intent-v6"
     assert fake_llm.call_count == 0
 
 
@@ -273,11 +273,11 @@ def test_ood_shortcut_resistance_probes():
     assert res.status_code == 200
     body = res.json()
     assert body["intent"] == "out_of_context"
-    assert body["model"] == "intent-ml:intent-v5"
+    assert body["model"] == "intent-ml:intent-v6"
     assert fake_llm.call_count == 0
 
     # Probe 2: polite social-media OOD ending with "makasih" now shifts ML label to out_of_context;
-    # borderline confidence (< 0.55 bypass threshold) still safely routes to llm_fallback.
+    # borderline confidence (< 0.60 bypass threshold) still safely routes to llm_fallback.
     polite_ood = "tolong cek dm twitter saya ya min makasih"
     pure_2 = predict_intent_ml(polite_ood)
     hyb_2 = predict_intent(polite_ood)
@@ -288,6 +288,16 @@ def test_ood_shortcut_resistance_probes():
         assert hyb_2.route_action == "template_bypass"
     else:
         assert hyb_2.route_action == "llm_fallback"
+
+    # Probe 3 (intent-v6): polite OOD non-cargo CS login complaints must never escalate to human cargo CS.
+    for app_ood in (
+        "Akun Gojek saya tidak bisa login dari tadi pagi, mohon bantuannya",
+        "Aplikasi Tokopedia saya tidak bisa dibuka dan gagal login terus dari pagi, mohon bantuannya",
+    ):
+        hyb_app = predict_intent(app_ood)
+        assert hyb_app is not None
+        assert hyb_app.intent == "out_of_context"
+        assert hyb_app.route_action != "escalate"
 
 
 def test_oov_and_margin_gate_safeguards(monkeypatch):
@@ -309,7 +319,7 @@ def test_oov_and_margin_gate_safeguards(monkeypatch):
         "load_intent_bundle",
         lambda model_path=None: {
             "model": TightMarginModel(),
-            "model_version": "intent-v5",
+            "model_version": "intent-v6",
             "routing_thresholds": {"bypass_llm_threshold": 0.55, "route_specialist_threshold": 0.45},
         },
     )

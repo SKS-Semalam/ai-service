@@ -4,6 +4,7 @@ import unicodedata
 
 _MAX_INPUT_CHARS = 2000
 _ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d\u2060\ufeff]")
+_STIF_DUMMY_RESI_RE = re.compile(r"\b(jp|jd|jb)\s+08123456789\b", re.IGNORECASE)
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _PHONE_RE = re.compile(
     r"(?<!\d)(?:(?:\+|00)?62[ \t-]?8|08)\d(?:[\d \t-]{6,12}\d)(?!\d)"
@@ -49,10 +50,6 @@ _SLANG_DICT: dict[str, str] = {
     "ga": "tidak",
     "nggak": "tidak",
     "gk": "tidak",
-    "dgn": "dengan",
-    "dg": "dengan",
-    "utk": "untuk",
-    "bgt": "banget",
     "bisa2": "bisa-bisa",
     "udh": "sudah",
     "udah": "sudah",
@@ -63,33 +60,13 @@ _SLANG_DICT: dict[str, str] = {
     "knp": "kenapa",
     "kpn": "kapan",
     "brp": "berapa",
-    "tp": "tapi",
-    "sy": "saya",
-    "aku": "saya",
-    "q": "saya",
-    "dr": "dari",
-    "dlm": "dalam",
-    "sm": "sama",
-    "sama2": "sama-sama",
     "krm": "kirim",
     "trims": "terima kasih",
-    "makasih": "terima kasih",
-    "tq": "terima kasih",
-    "thx": "terima kasih",
     "min": "admin",
     "koq": "kok",
     "kog": "kok",
-    "ad": "ada",
-    "aja": "saja",
-    "jg": "juga",
-    "jd": "jadi",
-    "krn": "karena",
-    "karna": "karena",
     "sampe": "sampai",
     "nyampe": "sampai",
-    "bkn": "bukan",
-    "dl": "dulu",
-    "lg": "lagi",
     "msk": "masuk",
     "otw": "dalam perjalanan",
 }
@@ -138,6 +115,7 @@ def preprocess_for_intent(text: str) -> str:
     text = text[:_MAX_INPUT_CHARS]
 
     out = _ZERO_WIDTH_RE.sub("", unicodedata.normalize("NFKC", text))
+    out = _STIF_DUMMY_RESI_RE.sub(r"\1 resi_dummy", out)
     out = _EMAIL_RE.sub("<EMAIL>", out)
     out = _PHONE_RE.sub("<TELP>", out).lower()
     out = _REPEAT_CHAR_RE.sub(r"\1", out)
