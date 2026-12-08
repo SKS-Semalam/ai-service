@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings, get_settings
-from app.intent import load_intent_model, predict_intent
+from app.intent import load_intent_bundle, predict_intent
 from app.llm import LLMOutput, LLMRouter
 from app.main import create_app
 
@@ -23,7 +23,7 @@ class CountingFakeLLM:
 
 
 def test_intent_model_loads():
-    assert load_intent_model() is not None
+    assert load_intent_bundle() is not None
 
 
 @pytest.mark.parametrize(
@@ -38,10 +38,11 @@ def test_intent_model_loads():
     ],
 )
 def test_predict_intent_6_classes(text: str, expected_intent: str):
-    intent, confidence, version = predict_intent(text)
-    assert intent == expected_intent
-    assert 0.0 <= confidence <= 1.0
-    assert version
+    pred = predict_intent(text)
+    assert pred is not None
+    assert pred.intent == expected_intent
+    assert 0.0 <= pred.confidence <= 1.0
+    assert pred.model_version
 
 
 def test_hybrid_chat_fast_paths_and_llm_routing():

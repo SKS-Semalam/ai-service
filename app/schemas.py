@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field
 IntentType = Literal["faq", "order", "escalation", "out_of_context", "greeting", "other"]
 EscalationReason = Literal["complaint", "special_request", "dangerous_goods"]
 RiskLevel = Literal["low", "medium", "high"]
+RouteAction = Literal["template_bypass", "rag_llm", "extract_llm", "escalate", "llm_fallback"]
 
 
 class ChatMessage(BaseModel):
@@ -13,12 +14,13 @@ class ChatMessage(BaseModel):
 
 
 class ItemDraft(BaseModel):
-    nama_barang: str | None = None
-    nama_pengirim: str | None = None
-    alamat_pengirim: str | None = None
-    nama_penerima: str | None = None
-    alamat_tujuan: str | None = None
-    no_telp_penerima: str | None = None
+    model_config = ConfigDict(extra="forbid")
+    nama_barang: str | None = Field(default=None, max_length=200)
+    nama_pengirim: str | None = Field(default=None, max_length=150)
+    alamat_pengirim: str | None = Field(default=None, max_length=400)
+    nama_penerima: str | None = Field(default=None, max_length=150)
+    alamat_tujuan: str | None = Field(default=None, max_length=400)
+    no_telp_penerima: str | None = Field(default=None, max_length=40)
 
 
 class ItemExtracted(BaseModel):
@@ -36,7 +38,7 @@ class ChatRequest(BaseModel):
     session_id: str = Field(..., min_length=1, max_length=100)
     message: str = Field(..., min_length=1, max_length=2000)
     history: list[ChatMessage] = Field(default_factory=list, max_length=10)
-    pending_items: list[ItemDraft] = Field(default_factory=list)
+    pending_items: list[ItemDraft] = Field(default_factory=list, max_length=10)
 
 
 class ChatResponse(BaseModel):
@@ -99,3 +101,21 @@ class PredictRiskResponse(BaseModel):
     ds_label: Literal["ALLOWED", "RESTRICTED", "PROHIBITED"] | None = None
     guardrail_triggered: str | None = None
     recommended_action: str | None = None
+
+
+class PredictIntentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    message: str = Field(..., min_length=1, max_length=2000)
+    pending_items: list[ItemDraft] = Field(default_factory=list, max_length=10)
+
+
+class PredictIntentResponse(BaseModel):
+    intent: IntentType
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    probabilities: dict[str, float]
+    preprocessed_text: str
+    is_low_confidence: bool
+    confidence_threshold: float = Field(..., ge=0.0, le=1.0)
+    route_action: RouteAction
+    bypass_llm: bool
+    model_version: str

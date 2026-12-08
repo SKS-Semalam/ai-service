@@ -15,6 +15,9 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+*.log
+.ipynb_checkpoints/
+scripts/*_report.json
 
 # OS & editor files
 .DS_Store

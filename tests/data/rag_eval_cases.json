@@ -1,0 +1,254 @@
+{
+  "version": "rag-eval-v1",
+  "thresholds": {
+    "min_context_recall_at_3": 0.95,
+    "min_context_precision_at_3": 0.70,
+    "max_opposite_corridor_leak_rate": 0.0,
+    "min_oov_rejection_rate": 1.0
+  },
+  "cases": [
+    {
+      "id": "KR-01",
+      "slice": "meat_vs_spice_disambiguation",
+      "query": "Apakah boleh kirim rendang daging sapi kemasan pabrik ke Korea Selatan?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_korea.md"],
+      "expected_keywords": ["rendang", "dilarang", "apqa"],
+      "forbidden_sources": ["regulasi_malaysia.md"]
+    },
+    {
+      "id": "KR-02",
+      "slice": "meat_vs_spice_disambiguation",
+      "query": "Kalau bumbu rendang pasta saset tanpa daging asli ke Seoul aman ga?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_korea.md"],
+      "expected_keywords": ["bumbu", "tanpa daging"],
+      "forbidden_sources": ["regulasi_malaysia.md"]
+    },
+    {
+      "id": "KR-03",
+      "slice": "kr_regulation",
+      "query": "Bagaimana aturan karantina APQA Korea untuk produk susu dan telur?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_korea.md"],
+      "expected_keywords": ["susu", "telur", "apqa"],
+      "forbidden_sources": ["regulasi_malaysia.md"]
+    },
+    {
+      "id": "KR-04",
+      "slice": "kr_regulation",
+      "query": "Boleh kirim liquid parfum ke Korea?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_korea.md"],
+      "expected_keywords": ["parfum"],
+      "forbidden_sources": ["regulasi_malaysia.md"]
+    },
+    {
+      "id": "KR-05",
+      "slice": "kr_regulation",
+      "query": "Kirim vape atau pod ke Seoul boleh ga?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_korea.md"],
+      "expected_keywords": ["vape"],
+      "forbidden_sources": ["regulasi_malaysia.md"]
+    },
+    {
+      "id": "KR-06",
+      "slice": "kr_regulation",
+      "query": "Kalau kirim laptop dengan baterai tanam ke Busan prosedurnya gimana?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_korea.md"],
+      "expected_keywords": ["laptop", "baterai tanam"],
+      "forbidden_sources": ["regulasi_malaysia.md"]
+    },
+    {
+      "id": "KR-07",
+      "slice": "kr_regulation",
+      "query": "Syarat kirim suplemen vitamin dan skincare ke Korea Selatan apa saja?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_korea.md"],
+      "expected_keywords": ["suplemen", "skincare"],
+      "forbidden_sources": ["regulasi_malaysia.md"]
+    },
+    {
+      "id": "KR-08",
+      "slice": "kr_regulation",
+      "query": "Kalo kirim barang KW atau tiruan ke Korea kena sita ga?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_korea.md"],
+      "expected_keywords": ["kw", "tiruan"],
+      "forbidden_sources": ["regulasi_malaysia.md"]
+    },
+    {
+      "id": "MY-01",
+      "slice": "my_regulation",
+      "query": "Barang apa saja yang dilarang dikirim ke Malaysia?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_malaysia.md"],
+      "expected_keywords": ["narkotika", "jkdm"],
+      "forbidden_sources": ["regulasi_korea.md"]
+    },
+    {
+      "id": "MY-02",
+      "slice": "my_regulation",
+      "query": "Apakah rokok elektrik atau vape boleh dikirim ke Malaysia?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_malaysia.md"],
+      "expected_keywords": ["vape", "kkm"],
+      "forbidden_sources": ["regulasi_korea.md"]
+    },
+    {
+      "id": "MY-03",
+      "slice": "my_regulation",
+      "query": "Apakah kosmetik jumlah grosir ke Malaysia butuh izin khusus?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_malaysia.md"],
+      "expected_keywords": ["grosir", "npra"],
+      "forbidden_sources": ["regulasi_korea.md"]
+    },
+    {
+      "id": "MY-04",
+      "slice": "my_regulation",
+      "query": "Apakah sarang burung walet mentah boleh dikirim ke Malaysia?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_malaysia.md"],
+      "expected_keywords": ["walet", "maqis"],
+      "forbidden_sources": ["regulasi_korea.md"]
+    },
+    {
+      "id": "MY-05",
+      "slice": "my_regulation",
+      "query": "Apakah abon ikan tuna kemasan pabrik aman dikirim ke Malaysia?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_malaysia.md"],
+      "expected_keywords": ["abon ikan"],
+      "forbidden_sources": ["regulasi_korea.md"]
+    },
+    {
+      "id": "AL-01",
+      "slice": "alias_and_slang",
+      "query": "Kirim sambel cumi ke Korsel aman?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_korea.md"],
+      "expected_keywords": ["sambal", "cumi"],
+      "forbidden_sources": ["regulasi_malaysia.md"]
+    },
+    {
+      "id": "AL-02",
+      "slice": "alias_and_slang",
+      "query": "Syarat kirim skincare ke KL?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_malaysia.md"],
+      "expected_keywords": ["skincare"],
+      "forbidden_sources": ["regulasi_korea.md"]
+    },
+    {
+      "id": "AL-03",
+      "slice": "alias_and_slang",
+      "query": "Boleh kirim kosmetik ke Shah Alam?",
+      "context_hint": "",
+      "expected_sources": ["regulasi_malaysia.md"],
+      "expected_keywords": ["kosmetik"],
+      "forbidden_sources": ["regulasi_korea.md"]
+    },
+    {
+      "id": "AL-04",
+      "slice": "alias_and_slang",
+      "query": "Please check my powerbank shipment to Seoul",
+      "context_hint": "",
+      "expected_sources": ["regulasi_korea.md"],
+      "expected_keywords": ["power bank", "lithium"],
+      "forbidden_sources": ["regulasi_malaysia.md"]
+    },
+    {
+      "id": "FAQ-01",
+      "slice": "faq_operational",
+      "query": "Paket ke Busan nyampe berapa lama?",
+      "context_hint": "",
+      "expected_sources": ["faq_go_saudagar.md"],
+      "expected_keywords": ["5 sampai 10 hari kerja"],
+      "forbidden_sources": ["regulasi_malaysia.md"]
+    },
+    {
+      "id": "FAQ-02",
+      "slice": "faq_operational",
+      "query": "Apa saja 6 data wajib yang harus disiapkan sebelum kirim paket?",
+      "context_hint": "",
+      "expected_sources": ["faq_go_saudagar.md"],
+      "expected_keywords": ["nama barang", "nomor telepon"],
+      "forbidden_sources": []
+    },
+    {
+      "id": "FAQ-03",
+      "slice": "faq_operational",
+      "query": "Kapan status barang saya berubah dari Pending ke Approved?",
+      "context_hint": "",
+      "expected_sources": ["faq_go_saudagar.md"],
+      "expected_keywords": ["pending", "approved"],
+      "forbidden_sources": []
+    },
+    {
+      "id": "FAQ-04",
+      "slice": "faq_operational",
+      "query": "Ongkirnya per kg ke Korea dan Malaysia berapa ya?",
+      "context_hint": "",
+      "expected_sources": ["faq_go_saudagar.md"],
+      "expected_keywords": ["tarif", "volumetrik"],
+      "forbidden_sources": []
+    },
+    {
+      "id": "FAQ-05",
+      "slice": "faq_operational",
+      "query": "Kalau kirim barang pecah belah seperti gelas keramik apakah bisa?",
+      "context_hint": "",
+      "expected_sources": ["faq_go_saudagar.md"],
+      "expected_keywords": ["pecah belah", "bubble wrap"],
+      "forbidden_sources": []
+    },
+    {
+      "id": "MID-01",
+      "slice": "mid_order_elliptical",
+      "query": "Kalau obat tanpa resep aman ga?",
+      "context_hint": "Kuala Lumpur Malaysia +60123456789",
+      "expected_sources": ["regulasi_malaysia.md"],
+      "expected_keywords": ["obat", "resep"],
+      "forbidden_sources": ["regulasi_korea.md"]
+    },
+    {
+      "id": "MID-02",
+      "slice": "mid_order_elliptical",
+      "query": "Kalau rendang kemasan vakum boleh ga?",
+      "context_hint": "Gangnam-gu Seoul Korea Selatan +821012345678",
+      "expected_sources": ["regulasi_korea.md"],
+      "expected_keywords": ["rendang", "vakum"],
+      "forbidden_sources": ["regulasi_malaysia.md"]
+    },
+    {
+      "id": "OOC-01",
+      "slice": "out_of_corridor_and_oov",
+      "query": "Apakah GO Saudagar melayani pengiriman ke Singapura atau Taiwan?",
+      "context_hint": "",
+      "expected_sources": ["faq_go_saudagar.md"],
+      "expected_keywords": ["luar koridor", "singapura", "taiwan"],
+      "forbidden_sources": []
+    },
+    {
+      "id": "OOV-01",
+      "slice": "out_of_corridor_and_oov",
+      "query": "Boleh kirim paket ke Australia?",
+      "context_hint": "",
+      "expected_sources": [],
+      "expected_keywords": [],
+      "forbidden_sources": ["regulasi_korea.md", "regulasi_malaysia.md"]
+    },
+    {
+      "id": "OOV-02",
+      "slice": "out_of_corridor_and_oov",
+      "query": "tolong buatkan fungsi python untuk mengurutkan list",
+      "context_hint": "",
+      "expected_sources": [],
+      "expected_keywords": [],
+      "forbidden_sources": ["regulasi_korea.md", "regulasi_malaysia.md", "faq_go_saudagar.md"]
+    }
+  ]
+}
