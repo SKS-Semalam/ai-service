@@ -1,6 +1,6 @@
 # GO Saudagar — AI & ML Service (`ai-service`)
 
-Layanan inferensi berbasis **FastAPI (Python)** untuk proyek capstone **GO Saudagar (A26-CS043)** pada koridor pengiriman utama **Indonesia → Korea Selatan (`KR`)** dan **Indonesia → Malaysia (`MY`)**.
+Layanan inferensi berbasis **FastAPI (Python)** untuk sistem chatbot WhatsApp dan validasi barang kiriman **GO Saudagar** pada koridor pengiriman **Indonesia → Korea Selatan (`KR`)** dan **Indonesia → Malaysia (`MY`)**.
 
 ---
 
@@ -10,21 +10,21 @@ Layanan inferensi berbasis **FastAPI (Python)** untuk proyek capstone **GO Sauda
 - **Admin GO Saudagar:** memeriksa, memvalidasi, dan mengekspor manifes barang kiriman di dasbor web.
 - **Pelanggan (diaspora Indonesia & klien UMKM):** berinteraksi langsung via WhatsApp untuk tanya-jawab pengiriman dan mencatat pesanan.
 
-Admin GO Saudagar sebelumnya menginput rincian pengiriman pelanggan dan memeriksa kelayakan kepabeanan secara manual (menyalin chat WhatsApp satu per satu ke spreadsheet), yang lambat dan berisiko meloloskan barang terlarang/berbahaya.
+Sebelumnya, Admin GO Saudagar mencatat rincian pengiriman pelanggan dan memeriksa kelayakan kepabeanan secara manual (menyalin chat WhatsApp satu per satu ke spreadsheet), yang lambat dan berisiko meloloskan barang terlarang atau berbahaya.
 
-Layanan `ai-service` bertugas memproses pesan teks pelanggan WhatsApp (yang diteruskan oleh Backend Express.js) untuk:
-1. **Guardrail:** Menolak pertanyaan di luar topik jastip/kargo secara sopan (`out_of_context`).
-2. **RAG Q&A:** Menjawab pertanyaan regulasi negara tujuan (`KR`/`MY`) dan FAQ GO Saudagar berdasarkan korpus lokal.
-3. **Ekstraksi JSON Terstruktur:** Mengubah teks bebas menjadi data pengiriman tervalidasi:
+Layanan `ai-service` memproses pesan teks pelanggan WhatsApp (yang diteruskan oleh Backend Express.js) untuk:
+1. **Routing Intent & Guardrail Cepat (`intent-v3`):** Mengklasifikasikan niat pesan secara lokal di CPU (`greeting`, `out_of_context`, `faq`, `order`, `escalation`, `other`). Sapaan dan pertanyaan di luar konteks langsung dijawab lokal tanpa memanggil LLM.
+2. **RAG Q&A:** Menjawab pertanyaan regulasi negara tujuan (`KR`/`MY`) dan FAQ GO Saudagar berdasarkan korpus markdown lokal.
+3. **Ekstraksi JSON Terstruktur:** Mengubah chat bebas menjadi data pengiriman tervalidasi:
    - `nama_barang` (nama barang yang dikirim)
    - `nama_pengirim` (nama pengirim)
    - `alamat_pengirim` (alamat pengirim)
    - `nama_penerima` (nama orang yang dituju)
-   - `alamat_tujuan` (alamat tujuan)
+   - `alamat_tujuan` (alamat tujuan — mendukung teks Latin, Melayu, maupun Hangul Korea)
    - `no_telp_penerima` (nomor telepon penerima)
-   Jika ada data yang belum lengkap, layanan mengembalikan `missing_fields` + `partial_items` agar bot menanyakan kekurangannya.
-4. **Eskalasi & Scoring Risiko:** Menandai keluhan/permintaan khusus/barang berbahaya (`escalate = true`) serta menyediakan endpoint `POST /predict-risk` untuk penilaian tingkat risiko barang.
-5. **Provider LLM (9Router + Fallback):** Menggunakan **9Router** (`NineRouterProvider`, OpenAI-compatible) sebagai provider utama jika `NINEROUTER_API_KEY` diisi, dengan fallback otomatis ke **Google Gemini API** atau **Groq API** saat terkena limit (`429`), timeout, atau gangguan upstream.
+   Jika ada data yang belum lengkap, layanan mengembalikan `missing_fields` + `partial_items` agar bot menanyakan kekurangannya secara bertahap.
+4. **Eskalasi & Prediksi Risiko Barang (`POST /predict-risk`):** Menandai keluhan/permintaan khusus/barang berbahaya (`escalate = true`) dan menilai tingkat risiko barang menggunakan model hibrida (`HistGradientBoosting` + guardrail regulasi).
+5. **Failover LLM 3-Lapis:** Menggunakan **9Router** (`NineRouterProvider`, OpenAI-compatible) sebagai provider utama, dengan fallback berantai otomatis ke **Google Gemini API** (`gemini-3.5-flash-lite`) dan **Groq API** (`openai/gpt-oss-20b`) saat terjadi limit (`429`), timeout, atau gangguan upstream.
 
 ---
 
@@ -37,19 +37,23 @@ ai-service/
 │   ├── main.py          # Aplikasi FastAPI, auth X-Internal-Key, error handler, dan endpoints
 │   ├── config.py        # Konfigurasi environment variable (.env)
 │   ├── schemas.py       # Skema Pydantic request/response (6 field pengiriman + risk)
-│   ├── preprocess.py    # Normalisasi singkatan dan masking PII untuk log
-│   ├── llm.py           # GeminiProvider, GroqProvider fallback, prompt sistem, validasi item
+│   ├── preprocess.py    # Normalisasi singkatan untuk LLM dan masking PII untuk log
+│   ├── intent.py        # Loader intent-v3 (SHA-256 verified) + preprocessing & threshold OOF
+│   ├── llm.py           # LLMRouter 3-lapis (9Router -> Gemini -> Groq), prompt sistem, validasi JSON
 │   ├── rag.py           # Retriever TF-IDF ringan atas korpus markdown
-│   ├── risk.py          # Baseline risk scorer untuk /predict-risk
-│   └── corpus/          # Korpus RAG (regulasi KR, regulasi MY, FAQ GO Saudagar)
+│   ├── risk.py          # Pipeline hibrida DS (HistGradientBoosting + guardrail regulasi)
+│   ├── corpus/          # Korpus RAG (regulasi KR, regulasi MY, FAQ GO Saudagar)
+│   └── models/          # Artefak model (intent_model.joblib, .sha256, intent_metrics.json, risk_model.joblib)
 ├── tests/
 │   ├── data/
-│   │   └── guardrail.json   # 12 skenario uji out-of-context
-│   ├── test_api_chat.py     # Uji integrasi endpoint & guardrail
-│   ├── test_llm_fallback.py # Uji fallback Gemini -> Groq
-│   ├── test_preprocess.py   # Uji normalisasi teks & masking PII
-│   ├── test_rag.py          # Uji retrieval korpus
-│   └── test_schemas.py      # Uji validasi skema 6 field pengiriman & risk
+│   │   └── guardrail.json      # 12 skenario uji out-of-context
+│   ├── test_api_chat.py        # Uji integrasi endpoint & guardrail
+│   ├── test_intent_model.py    # Uji model intent 6 kelas & jalur hybrid
+│   ├── test_llm_fallback.py    # Uji parsing 9Router & rantai fallback 3-lapis
+│   ├── test_preprocess.py      # Uji normalisasi teks & masking PII
+│   ├── test_rag.py             # Uji retrieval korpus
+│   ├── test_risk_model.py      # Uji model risiko DS & guardrail
+│   └── test_schemas.py         # Uji validasi skema 6 field pengiriman & risk
 ├── .env.example
 ├── .gitignore
 ├── pytest.ini
@@ -61,7 +65,7 @@ ai-service/
 ## 3. Setup & Menjalankan Secara Lokal (macOS, Windows, Linux)
 
 ### Prasyarat
-- **Python 3.11+** (disarankan Python 3.11–3.13 atau terbaru; sudah diuji pada Python 3.15.2)
+- **Python 3.11+** (diuji pada Python 3.15.2)
 - `git` dan `pip`
 
 ### Langkah 1 — Masuk ke Folder & Buat Virtual Environment
@@ -78,7 +82,7 @@ pip install -r requirements.txt
 ```powershell
 cd ai-service
 python -m venv .venv
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 *(Jika PowerShell memblokir eksekusi skrip, jalankan terlebih dahulu: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`)*
@@ -96,35 +100,28 @@ pip install -r requirements.txt
 ### Langkah 2 — Konfigurasi Environment (`.env`)
 Salin `.env.example` menjadi `.env`, lalu isi kredensial yang sesuai *(jangan pernah commit file `.env`)*:
 
-#### macOS / Linux
 ```bash
-cp .env.example .env
-```
-
-#### Windows (PowerShell / CMD)
-```cmd
-copy .env.example .env
+cp .env.example .env    # Windows CMD: copy .env.example .env
 ```
 
 Variabel utama di `.env`:
 - `INTERNAL_API_KEY`: Kunci rahasia bersama antara Express Backend dan FastAPI (`X-Internal-Key`).
-- `NINEROUTER_API_KEY`: API Key dari dashboard 9Router (jika diisi, otomatis dipakai sebagai provider LLM utama).
+- `NINEROUTER_API_KEY`: API Key 9Router (jika diisi, otomatis dipakai sebagai provider LLM utama).
 - `NINEROUTER_BASE_URL`: Endpoint OpenAI-compatible 9Router (default lokal: `http://localhost:20128/v1`).
-- `NINEROUTER_MODEL`: Nama model/combo di 9Router (default: `gemini/gemini-2.5-flash`).
-- `GEMINI_API_KEY` / `GROQ_API_KEY`: Opsional sebagai provider langsung atau cadangan (*fallback*) jika 9Router limit/error.
-- `ML_MODEL_VERSION`: Versi model risiko (default `rf-v1`).
+- `NINEROUTER_MODEL`: Nama model/combo di 9Router (mis. `ag/gemini-4-hydrogen-low` atau `gemini/gemini-2.5-flash`).
+- `GEMINI_API_KEY` / `GEMINI_MODEL`: Provider langsung atau cadangan lapis ke-2 (default: `gemini-3.5-flash-lite`).
+- `GROQ_API_KEY` / `GROQ_MODEL`: Provider cadangan lapis ke-3 (default: `openai/gpt-oss-20b`).
+- `ML_MODEL_VERSION`: Fallback label versi model risiko.
 
 ---
 
 ### Langkah 3 — Menjalankan Server
 
-#### macOS / Linux
 ```bash
+# macOS / Linux
 .venv/bin/uvicorn app.main:app --reload --port 8000
-```
 
-#### Windows (PowerShell / CMD, saat `.venv` aktif)
-```cmd
+# Windows (saat .venv aktif)
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -143,11 +140,11 @@ X-Internal-Key: <INTERNAL_API_KEY>
 | Method | Endpoint | Auth | Fungsi |
 |---|---|---|---|
 | `GET` | `/health` | Tidak | Cek status layanan, LLM (`ok`/`degraded`), dan versi model ML |
-| `POST` | `/chat` | `X-Internal-Key` | Guardrail, RAG Q&A, ekstraksi 6 field pengiriman, dan deteksi eskalasi |
-| `POST` | `/extract` | `X-Internal-Key` | Ekstraksi teks bebas ke JSON (untuk evaluasi prompt/model) |
-| `POST` | `/predict-risk` | `X-Internal-Key` | Prediksi tingkat risiko barang (`low`/`medium`/`high`) dan `risk_score` |
+| `POST` | `/chat` | `X-Internal-Key` | Routing intent hybrid, guardrail, RAG Q&A, ekstraksi 6 field, dan eskalasi |
+| `POST` | `/extract` | `X-Internal-Key` | Ekstraksi teks bebas ke JSON 6 field pengiriman |
+| `POST` | `/predict-risk` | `X-Internal-Key` | Prediksi risiko barang (`low`/`medium`/`high` & `ALLOWED`/`RESTRICTED`/`PROHIBITED`) |
 
-### Contoh Panggilan `POST /chat` (macOS / Linux / Git Bash)
+### Contoh Panggilan `POST /chat`
 ```bash
 curl -X POST "http://localhost:8000/chat" \
   -H "X-Internal-Key: change-me-to-a-strong-random-key" \
@@ -164,20 +161,14 @@ curl -X POST "http://localhost:8000/chat" \
 
 ## 5. Preprocessing & RAG Korpus
 
-### Preprocessing (`app/preprocess.py` & `app/risk.py`)
-- **Normalisasi Teks (`normalize_text`):** Merapikan spasi dan memperluas singkatan umum (`brg` → `barang`, `almt` → `alamat`, `pngrm` → `pengirim`, `pnrm` → `penerima`) **tanpa menghapus nomor telepon** agar `no_telp_penerima` dapat diekstrak dengan utuh.
-- **Masking PII untuk Log (`mask_pii`):** Helper untuk menyensor nomor HP (`+628...`, `08...`) menjadi `[PHONE]` saat menyimpan log atau membuat dataset anonim.
-- **Pembentukan Fitur ML (`build_feature_text`):** Menggabungkan `nama_barang`, `kategori`, dan `negara_tujuan` dalam format huruf kecil untuk `TfidfVectorizer`.
-
-Contoh hasil preprocessing:
-| Fungsi | Input Sebelum | Output Sesudah |
-|---|---|---|
-| `normalize_text()` | `"mau kirim brg ke korea, almt tujuan Seoul, pnrm Budi"` | `"mau kirim barang ke korea, alamat tujuan Seoul, penerima Budi"` |
-| `mask_pii()` | `"Hubungi +6281234561234"` | `"Hubungi [PHONE]"` |
-| `build_feature_text()` | `("Baterai lithium cair", "Elektronik", "KR")` | `"baterai lithium cair elektronik kr"` |
+### Preprocessing (`app/preprocess.py`, `app/intent.py`, `app/risk.py`)
+- **`normalize_text()` (`app/preprocess.py`):** Merapikan spasi dan memperluas singkatan umum (`brg` → `barang`, `almt` → `alamat`, `pngrm` → `pengirim`, `pnrm` → `penerima`) **tanpa menghapus nomor telepon atau karakter Unicode/Hangul** agar ekstraksi `no_telp_penerima` dan `alamat_tujuan` tetap utuh.
+- **`mask_pii()` (`app/preprocess.py`):** Helper untuk menyensor nomor HP (`+628...`, `08...`) menjadi `[PHONE]` saat membuat log anonim.
+- **`preprocess_intent_text()` (`app/intent.py`):** Pipeline khusus klasifikasi intent yang sama dengan pelatihan `model_intent` (NFKC, masking `<telp>`/`<email>` pada salinan internal saja, normalisasi uang `450rb` → `450000`, satuan `2kilo` → `2 kg`, slang WA, menjaga `?`/`!`).
+- **`_add_features()` & `_apply_guardrail()` (`app/risk.py`):** Menormalisasi kategori/arah (`ID_KR`/`KR_ID`), menghitung fitur turunan (`log_nilai`, `log_jumlah`, `wh_gt100`, `alk_gt70`, `harga_anomali`), dan menerapkan aturan guardrail pasti sebelum prediksi `HistGradientBoosting`.
 
 ### Korpus RAG (`app/corpus/`)
-Menggunakan retriever TF-IDF ringan (`app/rag.py`) agar cold start cepat dan hemat memori saat deploy:
+Menggunakan retriever TF-IDF ringan (`app/rag.py`) agar cold start cepat dan hemat memori:
 - `regulasi_korea.md` — Aturan barang terlarang/terbatas & makanan untuk koridor Korea Selatan (`KR`).
 - `regulasi_malaysia.md` — Aturan barang terlarang/terbatas untuk koridor Malaysia (`MY`).
 - `faq_go_saudagar.md` — Informasi koridor, estimasi pengiriman, dan alur pencatatan GO Saudagar.
@@ -186,51 +177,48 @@ Menggunakan retriever TF-IDF ringan (`app/rag.py`) agar cold start cepat dan hem
 
 ## 6. Pengujian & Evaluasi
 
-#### macOS / Linux
 ```bash
 cd ai-service
-.venv/bin/pytest --cov=app --cov-report=term-missing
+.venv/bin/pytest --cov=app --cov-report=term-missing   # Windows: pytest --cov=app --cov-report=term-missing
 ```
 
-#### Windows (PowerShell / CMD, saat `.venv` aktif)
-```cmd
-cd ai-service
-pytest --cov=app --cov-report=term-missing
-```
+Hasil pengujian otomatis terakhir:
+- **`62 passed, 0 failed`** (`test_api_chat.py`, `test_intent_model.py`, `test_llm_fallback.py`, `test_preprocess.py`, `test_rag.py`, `test_risk_model.py`, `test_schemas.py`).
+- **12 skenario guardrail `out_of_context`** di `tests/data/guardrail.json` serta simulasi live failover `9Router → Gemini → Groq`.
 
-Hasil pengujian lokal terakhir (`pytest --cov=app --cov-report=term-missing`):
-- **60 passed, 0 failed** (`85%` coverage)
-- **12 skenario guardrail `out_of_context`** tersedia di `tests/data/guardrail.json` (Kuliner, Politik, Pemrograman, Medis, Finansial, Obrolan umum, Manipulasi prompt, Pembocoran prompt, Olahraga, Hiburan, Akademik, Cuaca).
+### Model Intent Classifier (`POST /chat` Hybrid — `intent-v3`)
+Dilatih pada **649 baris bersih** (`519` train/val, `130` hold-out test, bebas kebocoran grup) dari `../model_intent`:
 
-### Tabel Perbandingan Model Intent Classifier (`POST /chat` Hybrid — Main Quest D4 & D19)
-Dilatih menggunakan notebook [train_intent_model.ipynb](file:///Users/dzeo/Downloads/asah/notebooks/train_intent_model.ipynb) pada **360 baris** kalimat unik beragam (tanpa duplikasi template) untuk 6 kelas (`order`, `faq`, `escalation`, `out_of_context`, `greeting`, `other`):
-
-| Model | Versi | Train Macro-F1 | Test Macro-F1 | Overfit Gap | 5-Fold CV Macro-F1 | Status |
-|---|---|---|---|---|---|---|
-| **LogisticRegression** | `intent-lr-v1` | `0.9827` | **`0.9588`** | **`0.0239`** | `0.9031 ± 0.0261` | **Dipilih** |
-| MultinomialNB | `intent-nb-v1` | `0.9827` | `0.9304` | `0.0523` | `0.9194 ± 0.0164` | Kandidat |
-| RandomForest | `intent-rf-v1` | `0.9616` | `0.8046` | `0.1570` | `0.8186 ± 0.0413` | Kandidat |
+| Model | Test Macro-F1 | Test Accuracy | OOF Macro-F1 | Test Log-Loss | Status |
+|---|---:|---:|---:|---:|---|
+| **`LinearSVC_Calibrated_Tuned` (`intent-v3`)** | **`0.9705`** | **`0.9692`** | **`0.9165`** | **`0.3200`** | **Dipilih** |
+| `LinearSVC_Calibrated` | `0.9686` | `0.9692` | — | `0.3248` | Kandidat |
+| `LogisticRegression_Tuned` | `0.9640` | `0.9615` | `0.9233` | `0.4995` | Kandidat |
+| `LogisticRegression_Calibrated_Tuned` | `0.9640` | `0.9615` | `0.9099` | `0.3537` | Kandidat |
+| `ComplementNB` | `0.9076` | `0.9077` | — | `0.5882` | Kandidat |
 
 Alur Hybrid di `POST /chat` ([main.py](file:///Users/dzeo/Downloads/asah/ai-service/app/main.py) + [intent.py](file:///Users/dzeo/Downloads/asah/ai-service/app/intent.py)):
-- `out_of_context` & `greeting` dengan confidence `≥ 0.40` langsung ditangani instan oleh model lokal (hemat kuota LLM).
-- `order`, `faq`, `escalation`, pesan dengan `pending_items` aktif, atau confidence `< 0.40` diteruskan ke LLM (`9Router` / Gemini / Groq) agar balasan tetap natural, kontekstual (RAG), dan akurat mengekstrak 6 field pengiriman.
+- `out_of_context` & `greeting` dengan confidence `≥ 0.55` (*OOF bypass threshold*) ditangani instan secara lokal (`2–6 ms`).
+- `order`, `faq`, `escalation`, pesan dengan `pending_items` aktif, atau confidence `< 0.55` diteruskan ke LLM (`9Router → Gemini → Groq`).
 
-### Tabel Perbandingan Model ML Deteksi Barang Terlarang (`POST /predict-risk`)
-Dilatih menggunakan notebook [train_risk_model.ipynb](file:///Users/dzeo/Downloads/asah/notebooks/train_risk_model.ipynb) (Jupyter / Google Colab) pada **1.560 baris** dataset mengacu regulasi nyata KCS/APQA, JKDM/NPRA, IATA DGR, serta daftar kurir DHL/FedEx/Pos Indonesia (`train=1.248`, `test=312`, *stratified split*):
+### Model Deteksi Risiko Barang (`POST /predict-risk`)
+Menggunakan model hibrida dari `../go_saudagar_risk` yang dilatih pada **21.061 baris** data (split berbasis waktu: latih Jan 2025–Jun 2026, uji `4.986` baris Jul–Nov 2026) untuk 3 kelas (`ALLOWED`, `RESTRICTED`, `PROHIBITED`):
 
-| Model | Versi | F1-Score | Overfit Gap | 5-Fold CV F1 | Precision | Recall (Berbahaya) | ROC-AUC | Status |
-|---|---|---|---|---|---|---|---|---|
-| **LogisticRegression** | `lr-v1` | **0.9932** | **0.0009** | `0.9878 ± 0.0059` | 0.9932 | 0.9932 | 0.9992 | **Dipilih** |
-| MultinomialNB | `nb-v1` | 0.9932 | 0.0000 | `0.9912 ± 0.0046` | 0.9932 | 0.9932 | 0.9998 | Kandidat |
-| RandomForest | `rf-v1` | 0.9795 | 0.0095 | `0.9723 ± 0.0080` | 0.9862 | 0.9728 | 0.9971 | Kandidat |
+| Model (Uji Jul–Nov 2026, `4.986` baris) | Macro-F1 | Recall `PROHIBITED` | Precision `PROHIBITED` | Status |
+|---|---:|---:|---:|---|
+| **Hibrida (Guardrail + `HistGradientBoosting` + ambang `0.4`)** | **`0.976`** | **`0.978`** | **`0.974`** | **Dipilih** |
+| `HistGradientBoosting` | `0.977` | `0.975` | `0.979` | Kandidat |
+| `RandomForest` | `0.961` | `0.959` | `0.964` | Kandidat |
+| `LogisticRegression` | `0.918` | `0.969` | `0.927` | Kandidat |
 
-Untuk melatih ulang model setelah menambah data di `../data/dataset_barang_terlarang.csv`, jalankan notebook `../notebooks/train_risk_model.ipynb` (di Jupyter atau Google Colab) lalu simpan hasil `risk_model.joblib` dan `model_meta.json` ke `ai-service/app/models/`.
+Endpoint `/predict-risk` tetap kompatibel dengan 3 input minimal (`nama_barang`, `kategori`, `negara_tujuan`) maupun input detail opsional (`arah_pengiriman`, `channel`, `jumlah`, `kapasitas_baterai_wh`, `kadar_alkohol_pct`, `total_pcs_kosmetik_order`, `total_berat_pangan_order_kg`, dll.).
 
-### Tabel Perbandingan Model / Prompt LLM (`POST /chat`)
-| Konfigurasi | JSON Valid (%) | Akurasi Field (%) | Rata-rata Latensi (ms) | Catatan |
+### Uji Live Provider LLM (`POST /chat`)
+| Provider | Model | Status Uji Live | Latensi Terukur | Peran |
 |---|---|---|---|---|
-| Gemini (`gemini-2.5-flash`) | *belum diuji live* | *belum diuji live* | *belum diuji live* | Provider utama (structured output) |
-| Groq (`llama-3.3-70b-versatile`) | *belum diuji live* | *belum diuji live* | *belum diuji live* | Provider cadangan (fallback) |
+| **9Router** | `ag/gemini-4-hydrogen-low` | **HTTP 200 OK** | `~3.000–5.000 ms` | Provider utama (gateway lokal) |
+| **Google Gemini** | `gemini-3.5-flash-lite` | **HTTP 200 OK** | `2.737 ms` | Fallback lapis ke-2 (aktif saat 9Router mati) |
+| **Groq** | `openai/gpt-oss-20b` | **HTTP 200 OK** | `2.305 ms` | Fallback lapis ke-3 (aktif saat 9Router & Gemini gagal) |
 
 ---
 
@@ -238,13 +226,12 @@ Untuk melatih ulang model setelah menambah data di `../data/dataset_barang_terla
 
 | Kategori | Nama / Sumber | Fungsi & Keterangan |
 |---|---|---|
-| **Dataset Barang Terlarang** | `data/dataset_barang_terlarang.csv` (1.560 baris, kurasi anonim) | Pelatihan model klasifikasi risiko barang; tanpa data pribadi pelanggan |
-| **Dataset Intent** | `data/dataset_intent.csv` (360 baris, kurasi anonim) | Pelatihan model klasifikasi 6 intent pesan WhatsApp; tanpa data pribadi pelanggan |
-| **Sumber Regulasi Publik** | Korea Customs Service (KCS) & APQA, Jabatan Kastam Diraja Malaysia (JKDM) & NPRA, IATA Dangerous Goods Regulations (DGR), daftar barang terlarang DHL/FedEx/Pos Indonesia | Acuan pelabelan dataset dan korpus RAG (`app/corpus/`) |
-| **API LLM** | Google Gemini API (`google-genai`), Groq API (`groq`), dan 9Router (gateway lokal saat development) | Q&A RAG, ekstraksi 6 field pengiriman, dan fallback otomatis |
-| **Pustaka Python** | `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, `scikit-learn`, `joblib`, `httpx`, `pytest`, `pytest-cov` | Web serving, validasi skema, pelatihan/inferensi ML, dan pengujian |
+| **Dataset Intent** | `model_intent/data/dataset_intent.csv` (`360`), `dataset_intent_kontrasif.csv` (`163`), dan `STIF-Indonesia` (`132` baris bersih pasca-filter) | Pelatihan model klasifikasi 6 intent (`649` baris bersih, tanpa data pribadi pelanggan) |
+| **Dataset Risiko Barang** | `go_saudagar_risk/data/go_saudagar_barang_sintetis.csv` (`21.061` baris) | Pelatihan model hibrida risiko 3 kelas berbasis riset regulasi |
+| **Sumber Regulasi Publik** | Korea Customs Service (KCS), APQA, Korea Post, PMK 96/2023 jo. 4/2025, BPOM, Permendag, JKDM/NPRA, IATA DGR 2026 | Acuan aturan pelabelan risiko dan korpus RAG (`app/corpus/`) |
+| **API LLM** | 9Router (gateway lokal), Google Gemini API (`google-genai`), Groq API (`groq`) | Q&A RAG, ekstraksi 6 field pengiriman, dan failover 3-lapis |
+| **Pustaka Python** | `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, `scikit-learn`, `pandas`, `joblib`, `httpx`, `pytest`, `pytest-cov` | Web serving, validasi skema, inferensi ML, dan pengujian |
 | **Data Pribadi Pelanggan** | Tidak digunakan dalam dataset maupun repositori | Nomor HP hanya diproses sementara saat request dan tidak disimpan di repositori |
 
 ### Tautan Unduh Model (Google Drive)
-- `intent_model.joblib` & `risk_model.joblib`: *(tambahkan tautan Google Drive dengan akses lihat & unduh untuk `capstone@student.devacademy.id` sebelum pengumpulan akhir)*
-
+- `intent_model.joblib` & `risk_model.joblib`: *(tambahkan tautan Google Drive sebelum pengumpulan akhir)*
