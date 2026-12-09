@@ -82,16 +82,16 @@ def create_app(llm_router: LLMRouter | None = None, retriever: CorpusRetriever |
         pending = [p.model_dump() for p in payload.pending_items]
 
         bypass_th, specialist_th = get_intent_thresholds()
-        pred_intent, conf, intent_ver = ("order", 1.0, "pending") if pending else predict_intent(msg)
-        if not pending and conf >= bypass_th:
-            if pred_intent == "out_of_context":
+        ml_intent, ml_conf, intent_ver = predict_intent(msg)
+        if not pending and ml_conf >= bypass_th:
+            if ml_intent == "out_of_context":
                 return ChatResponse(
                     reply="Maaf Kak, saya hanya dapat membantu seputar layanan jastip dan pengiriman kargo internasional GO Saudagar (Indonesia ke Korea Selatan & Malaysia). Ada yang bisa kami bantu terkait pengiriman barang?",
                     intent="out_of_context",
                     model=intent_ver,
                     latency_ms=int((time.perf_counter() - started) * 1000),
                 )
-            if pred_intent == "greeting":
+            if ml_intent == "greeting":
                 return ChatResponse(
                     reply="Halo Kak! Selamat datang di GO Saudagar. Ada yang bisa kami bantu terkait pengiriman kargo atau jastip ke Korea Selatan dan Malaysia?",
                     intent="greeting",
@@ -99,13 +99,25 @@ def create_app(llm_router: LLMRouter | None = None, retriever: CorpusRetriever |
                     latency_ms=int((time.perf_counter() - started) * 1000),
                 )
 
-        rag_ctx = [f"[{c.source}]\n{c.content}" for c in rag.retrieve(msg, top_k=3)]
+        rag_query = msg
+        if history and len(msg.split()) <= 8:
+            recent_user_msgs = [h["content"] for h in history if h.get("role") == "user"][-2:]
+            if recent_user_msgs:
+                rag_query = " ".join(recent_user_msgs + [msg])
+
+        rag_ctx = [f"[{c.source}]\n{c.content}" for c in rag.retrieve(rag_query, top_k=3)]
+        if not rag_ctx and ml_intent == "faq" and ml_conf >= specialist_th:
+            rag_ctx = [
+                "[SYSTEM_GROUNDING]\nInformasi yang ditanyakan tidak ditemukan pada dokumen FAQ/regulasi. "
+                "Jangan mengarang tarif, alamat, jam operasional, atau kebijakan; sampaikan informasi belum tersedia dan tawarkan eskalasi ke Admin."
+            ]
+
         out = router_llm.generate(msg, history, pending, rag_ctx)
         extracted, partial, missing = partition_items(out.items)
         if out.intent == "out_of_context":
             extracted, partial, missing = [], [], []
 
-        escalate = out.escalate or (not pending and conf >= specialist_th and pred_intent == "escalation")
+        escalate = out.escalate or (ml_conf >= specialist_th and ml_intent == "escalation")
         escalation_reason = out.escalation_reason or ("complaint" if escalate else None)
 
         return ChatResponse(

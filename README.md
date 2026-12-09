@@ -13,7 +13,7 @@ Layanan inferensi berbasis **FastAPI (Python)** untuk sistem chatbot WhatsApp da
 Sebelumnya, Admin GO Saudagar mencatat rincian pengiriman pelanggan dan memeriksa kelayakan kepabeanan secara manual (menyalin chat WhatsApp satu per satu ke spreadsheet), yang lambat dan berisiko meloloskan barang terlarang atau berbahaya.
 
 Layanan `ai-service` memproses pesan teks pelanggan WhatsApp (yang diteruskan oleh Backend Express.js) untuk:
-1. **Routing Intent & Guardrail Cepat (`intent-v3`):** Mengklasifikasikan niat pesan secara lokal di CPU (`greeting`, `out_of_context`, `faq`, `order`, `escalation`, `other`). Sapaan dan pertanyaan di luar konteks langsung dijawab lokal tanpa memanggil LLM.
+1. **Routing Intent & Guardrail Cepat (`intent-v2`):** Mengklasifikasikan niat pesan secara lokal di CPU (`greeting`, `out_of_context`, `faq`, `order`, `escalation`, `other`). Sapaan dan pertanyaan di luar konteks langsung dijawab lokal tanpa memanggil LLM.
 2. **RAG Q&A:** Menjawab pertanyaan regulasi negara tujuan (`KR`/`MY`) dan FAQ GO Saudagar berdasarkan korpus markdown lokal.
 3. **Ekstraksi JSON Terstruktur:** Mengubah chat bebas menjadi data pengiriman tervalidasi:
    - `nama_barang` (nama barang yang dikirim)
@@ -38,7 +38,7 @@ ai-service/
 │   ├── config.py        # Konfigurasi environment variable (.env)
 │   ├── schemas.py       # Skema Pydantic request/response (6 field pengiriman + risk)
 │   ├── preprocess.py    # Normalisasi singkatan untuk LLM dan masking PII untuk log
-│   ├── intent.py        # Loader intent-v3 (SHA-256 verified) + preprocessing & threshold OOF
+│   ├── intent.py        # Loader intent-v2 (SHA-256 verified) + preprocessing & threshold OOF
 │   ├── llm.py           # LLMRouter 3-lapis (9Router -> Gemini -> Groq), prompt sistem, validasi JSON
 │   ├── rag.py           # Retriever TF-IDF ringan atas korpus markdown
 │   ├── risk.py          # Pipeline hibrida DS (HistGradientBoosting + guardrail regulasi)
@@ -49,6 +49,7 @@ ai-service/
 │   │   └── guardrail.json      # 12 skenario uji out-of-context
 │   ├── test_api_chat.py        # Uji integrasi endpoint & guardrail
 │   ├── test_intent_model.py    # Uji model intent 6 kelas & jalur hybrid
+│   ├── test_intent_v2_integration.py # Uji integrasi intent-v2, RAG grounding, error & concurrency
 │   ├── test_llm_fallback.py    # Uji parsing 9Router & rantai fallback 3-lapis
 │   ├── test_preprocess.py      # Uji normalisasi teks & masking PII
 │   ├── test_rag.py             # Uji retrieval korpus
@@ -183,23 +184,23 @@ cd ai-service
 ```
 
 Hasil pengujian otomatis terakhir:
-- **`62 passed, 0 failed`** (`test_api_chat.py`, `test_intent_model.py`, `test_llm_fallback.py`, `test_preprocess.py`, `test_rag.py`, `test_risk_model.py`, `test_schemas.py`).
+- **`87 passed, 0 failed`** (`test_api_chat.py`, `test_intent_model.py`, `test_intent_v2_integration.py`, `test_llm_fallback.py`, `test_preprocess.py`, `test_rag.py`, `test_risk_model.py`, `test_schemas.py`).
 - **12 skenario guardrail `out_of_context`** di `tests/data/guardrail.json` serta simulasi live failover `9Router → Gemini → Groq`.
 
-### Model Intent Classifier (`POST /chat` Hybrid — `intent-v3`)
-Dilatih pada **649 baris bersih** (`519` train/val, `130` hold-out test, bebas kebocoran grup) dari `../model_intent`:
+### Model Intent Classifier (`POST /chat` Hybrid — `intent-v2`)
+Dilatih pada **733 baris bersih** (`575` train/val, `158` hold-out test, bebas kebocoran grup) dari branch `model_intent`:
 
 | Model | Test Macro-F1 | Test Accuracy | OOF Macro-F1 | Test Log-Loss | Status |
 |---|---:|---:|---:|---:|---|
-| **`LinearSVC_Calibrated_Tuned` (`intent-v3`)** | **`0.9705`** | **`0.9692`** | **`0.9165`** | **`0.3200`** | **Dipilih** |
-| `LinearSVC_Calibrated` | `0.9686` | `0.9692` | — | `0.3248` | Kandidat |
-| `LogisticRegression_Tuned` | `0.9640` | `0.9615` | `0.9233` | `0.4995` | Kandidat |
-| `LogisticRegression_Calibrated_Tuned` | `0.9640` | `0.9615` | `0.9099` | `0.3537` | Kandidat |
-| `ComplementNB` | `0.9076` | `0.9077` | — | `0.5882` | Kandidat |
+| **`LinearSVC_Calibrated_Tuned` (`intent-v2`)** | **`0.9726`** | **`0.9747`** | **`0.9028`** | **`0.2669`** | **Dipilih** |
+| `LinearSVC_Calibrated` | `0.9605` | `0.9620` | — | `0.2678` | Kandidat |
+| `LogisticRegression_Tuned` | `0.9487` | `0.9494` | `0.8987` | `0.4991` | Kandidat |
+| `LogisticRegression_Calibrated_Tuned` | `0.9375` | `0.9367` | `0.8942` | `0.2933` | Kandidat |
+| `ComplementNB` | `0.8816` | `0.8797` | — | `0.6027` | Kandidat |
 
-Alur Hybrid di `POST /chat` ([main.py](file:///Users/dzeo/Downloads/asah/ai-service/app/main.py) + [intent.py](file:///Users/dzeo/Downloads/asah/ai-service/app/intent.py)):
-- `out_of_context` & `greeting` dengan confidence `≥ 0.55` (*OOF bypass threshold*) ditangani instan secara lokal (`2–6 ms`).
-- `order`, `faq`, `escalation`, pesan dengan `pending_items` aktif, atau confidence `< 0.55` diteruskan ke LLM (`9Router → Gemini → Groq`).
+Alur Hybrid di `POST /chat` ([main.py](app/main.py) + [intent.py](app/intent.py)):
+- `out_of_context` & `greeting` dengan confidence `≥ 0.60` (*OOF bypass threshold*) ditangani instan secara lokal (`2–23 ms`).
+- `order`, `faq`, `escalation`, pesan dengan `pending_items` aktif, atau confidence `< 0.60` diteruskan ke LLM (`9Router → Gemini → Groq`).
 
 ### Model Deteksi Risiko Barang (`POST /predict-risk`)
 Menggunakan model hibrida dari `../go_saudagar_risk` yang dilatih pada **21.061 baris** data (split berbasis waktu: latih Jan 2025–Jun 2026, uji `4.986` baris Jul–Nov 2026) untuk 3 kelas (`ALLOWED`, `RESTRICTED`, `PROHIBITED`):
