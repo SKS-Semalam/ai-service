@@ -42,7 +42,7 @@ from sklearn.svm import LinearSVC
 from src.merge_data import ARTIFACTS_DIR, DATA_DIR, ROOT_DIR, VALID_INTENTS, merge_datasets
 
 RANDOM_STATE = 42
-MODEL_VERSION = "intent-v6"
+MODEL_VERSION = "intent-v2"
 MINORITY_INTENTS = ("order", "greeting", "out_of_context")
 PREPROCESS_SPEC = {"function": "src.preprocess.preprocess_text", "max_input_chars": 2000}
 
@@ -54,13 +54,13 @@ def _calibration_cv() -> StratifiedKFold:
 def build_feature_union(
     word_ngram: tuple[int, int] = (1, 2),
     char_ngram: tuple[int, int] = (2, 5),
-    min_df: int = 1,
+    min_df: int = 2,
 ) -> FeatureUnion:
     return FeatureUnion(
         [
             (
                 "word_tfidf",
-                TfidfVectorizer(ngram_range=word_ngram, min_df=min_df, sublinear_tf=True, max_features=15000),
+                TfidfVectorizer(ngram_range=word_ngram, min_df=1, sublinear_tf=True, max_features=10000),
             ),
             (
                 "char_tfidf",
@@ -69,7 +69,7 @@ def build_feature_union(
                     ngram_range=char_ngram,
                     min_df=min_df,
                     sublinear_tf=True,
-                    max_features=25000,
+                    max_features=15000,
                 ),
             ),
         ]
@@ -401,8 +401,8 @@ def run_training_pipeline(remake_merged: bool = True, verbose: bool = True) -> d
         estimator=build_candidate_pipelines()["LogisticRegression"],
         param_grid={
             "features__char_tfidf__ngram_range": [(2, 5), (3, 5)],
-            "features__char_tfidf__min_df": [1, 2],
-            "clf__C": [0.25, 0.5, 1.0, 2.0, 5.0],
+            "features__char_tfidf__min_df": [2, 3],
+            "clf__C": [0.25, 0.5, 1.0, 2.0],
         },
         scoring="f1_macro",
         cv=inner_cv,
@@ -412,7 +412,7 @@ def run_training_pipeline(remake_merged: bool = True, verbose: bool = True) -> d
         estimator=build_candidate_pipelines()["LogisticRegression_Calibrated"],
         param_grid={
             "features__char_tfidf__ngram_range": [(2, 5), (3, 5)],
-            "features__char_tfidf__min_df": [1, 2],
+            "features__char_tfidf__min_df": [2, 3],
             "clf__estimator__C": [0.25, 0.5, 1.0, 2.0],
         },
         scoring="f1_macro",
@@ -423,8 +423,8 @@ def run_training_pipeline(remake_merged: bool = True, verbose: bool = True) -> d
         estimator=build_candidate_pipelines()["LinearSVC_Calibrated"],
         param_grid={
             "features__char_tfidf__ngram_range": [(2, 5), (3, 5)],
-            "features__char_tfidf__min_df": [1, 2],
-            "clf__estimator__C": [0.25, 0.5, 1.0, 1.5],
+            "features__char_tfidf__min_df": [2, 3],
+            "clf__estimator__C": [0.1, 0.25, 0.5, 1.0],
         },
         scoring="f1_macro",
         cv=inner_cv,

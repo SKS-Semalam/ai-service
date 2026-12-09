@@ -1,4 +1,4 @@
-# GO Saudagar — Intent Classification Model (`model_intent`, `intent-v6`)
+# GO Saudagar — Intent Classification Model (`model_intent`, `intent-v2`)
 
 Modul pengembangan model klasifikasi intent berbahasa Indonesia yang mandiri, *reproducible*, dan tervalidasi untuk proyek **Capstone ASAH 2026 — GO Saudagar (Tim A26-CS043 / SKS Semalam)**.
 
@@ -6,9 +6,9 @@ Modul pengembangan model klasifikasi intent berbahasa Indonesia yang mandiri, *r
 
 ## 1. Overview
 
-`model_intent` berfokus secara eksklusif pada pelatihan, evaluasi, kalibrasi probabilitas, dan pengemasan model klasifikasi intent **6 kelas kontrak GO Saudagar** menggunakan `scikit-learn` (`intent-v6`). Modul ini memenuhi butir Checklist Teknis Asah 2026 (**D3, D4, D5, D6, D8, D12, D13, D14, D19**), kepatuhan **Playbook hal. 13, 14, 17, dan 33**, serta spesifikasi `docs/02-teknis/03-model-ai.md`.
+`model_intent` berfokus secara eksklusif pada pelatihan, evaluasi, kalibrasi probabilitas, dan pengemasan model klasifikasi intent **6 kelas kontrak GO Saudagar** menggunakan `scikit-learn` (`intent-v2`). Modul ini memenuhi butir Checklist Teknis Asah 2026 (**D3, D4, D5, D6, D8, D12, D13, D14, D19**), kepatuhan **Playbook hal. 13, 14, 17, dan 33**, serta spesifikasi `docs/02-teknis/03-model-ai.md`.
 
-- **Versi Model Aktif:** `intent-v6` (`LinearSVC_Calibrated_Tuned`)
+- **Versi Model Aktif:** `intent-v2` (`LinearSVC_Calibrated_Tuned`)
 - **Framework & Runtime:** `scikit-learn==1.7.2` (Python 3.12+)
 - **Integrasi Target:** Dikonsumsi oleh `ai-service` utama (branch `main`, arsitektur hybrid AI **9Router**) tanpa memerlukan API key LLM, server FastAPI, atau layanan 9Router saat pelatihan maupun inferensi lokal.
 - **Tautan Berkas Model Google Drive (Playbook hal. 33):** `<ISI_TAUTAN_GOOGLE_DRIVE_MODEL_DISINI>` *(pastikan akses berbagi diberikan ke `capstone@student.devacademy.id`)*.
@@ -173,29 +173,29 @@ Model dibangun sendiri menggunakan `scikit-learn==1.7.2` (**tanpa AutoML, tanpa 
 | `LogisticRegression_Calibrated` (Baseline) | `0,9012` | `0,0973` | — | — | — | — |
 | `ComplementNB` (Baseline) | `0,8490` | `0,1392` | — | — | — | — |
 
-### B. Evaluasi Seluruh Model pada Frozen Hold-Out Test Set (`n = 152`)
+### B. Evaluasi Seluruh Model pada Frozen Hold-Out Test Set (`n = 158`)
 
 | Model | Test Macro-F1 | Test Weighted-F1 | Test Accuracy | Test Log-Loss | Test ECE | Latih (ms) | Inferensi (ms/pesan) | Ukuran (KB) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`LinearSVC_Calibrated_Tuned` (`intent-v6`)** | **`0,9185`** | **`0,9141`** | **`0,9145`** | **`0,3508`** | **`0,1252`** | `720,4` | `0,4335` *(batch)* | **`1.504,0`** |
-| `LinearSVC_Calibrated` (Baseline) | `0,9310` | `0,9277` | `0,9276` | `0,3377` | `0,1322` | `1.208,2` | `1,3450` | `1.860,5` |
-| `LogisticRegression_Tuned` | `0,9109` | `0,9077` | `0,9079` | `0,4412` | `0,1842` | `1.122,0` | `0,3337` | `482,8` |
-| `LogisticRegression` (Baseline) | `0,9044` | `0,9014` | `0,9013` | `0,6867` | `0,3353` | `756,4` | `0,4251` | `483,3` |
-| `LogisticRegression_Calibrated` (Baseline) | `0,8981` | `0,8936` | `0,8947` | `0,3883` | `0,1225` | `3.470,3` | `0,4027` | `1.816,2` |
-| `LogisticRegression_Calibrated_Tuned` | `0,8868` | `0,8807` | `0,8816` | `0,3952` | `0,1044` | `2.813,4` | `0,4440` | `1.459,9` |
-| `ComplementNB` | `0,8176` | `0,8205` | `0,8224` | `0,7284` | `0,2123` | **`425,0`** | `0,4023` | `651,4` |
+| **`LinearSVC_Calibrated_Tuned` (`intent-v2`)** | **`0,9726`** | **`0,9745`** | **`0,9747`** | **`0,2669`** | **`0,1678`** | `447,5` | `0,2336` *(batch)* | **`1.433,8`** |
+| `LinearSVC_Calibrated` (Baseline) | `0,9605` | `0,9618` | `0,9620` | `0,2678` | `0,1576` | `609,1` | `0,2561` | `1.511,4` |
+| `LogisticRegression_Tuned` | `0,9487` | `0,9492` | `0,9494` | `0,4991` | `0,2959` | `663,0` | `0,2300` | `387,3` |
+| `LogisticRegression` (Baseline) | `0,9434` | `0,9429` | `0,9430` | `0,6339` | `0,3702` | `563,6` | `0,3720` | `387,6` |
+| `LogisticRegression_Calibrated` (Baseline) | `0,9375` | `0,9364` | `0,9367` | `0,3055` | `0,1508` | `2.341,9` | `0,3388` | `1.494,6` |
+| `LogisticRegression_Calibrated_Tuned` | `0,9375` | `0,9364` | `0,9367` | `0,2933` | `0,1519` | `3.132,7` | `0,3275` | `1.494,3` |
+| `ComplementNB` | `0,8816` | `0,8814` | `0,8797` | `0,6027` | `0,2493` | **`202,4`** | `0,3472` | `533,1` |
 
-### C. Per-Class Metrics & Confusion Matrix (`intent-v6`, `n = 152`)
+### C. Per-Class Metrics & Confusion Matrix (`intent-v2`, `n = 158`)
 
 | Intent | Precision | Recall | F1-Score | Support |
 |---|---:|---:|---:|---:|
-| `order` | **`1,0000`** | `0,8667` | **`0,9286`** | `15` |
-| `faq` | `0,9259` | `0,7812` | **`0,8475`** | `32` |
-| `escalation` | `0,8235` | **`0,9655`** | **`0,8889`** | `29` |
-| `out_of_context` | `0,9615` | `0,9259` | **`0,9434`** | `27` |
-| `greeting` | **`1,0000`** | **`0,9600`** | **`0,9796`** | `25` |
-| `other` | `0,8571` | **`1,0000`** | **`0,9231`** | `24` |
-| **Macro Avg** | **`0,9280`** | **`0,9166`** | **`0,9185`** | **`152`** |
+| `order` | **`1,0000`** | `0,8889` | **`0,9412`** | `18` |
+| `faq` | `0,9394` | **`1,0000`** | **`0,9688`** | `31` |
+| `escalation` | `0,9697` | **`1,0000`** | **`0,9846`** | `32` |
+| `out_of_context` | `0,9643` | **`1,0000`** | **`0,9818`** | `27` |
+| `greeting` | **`1,0000`** | `0,9583` | **`0,9787`** | `24` |
+| `other` | **`1,0000`** | `0,9615` | **`0,9804`** | `26` |
+| **Macro Avg** | **`0,9789`** | **`0,9681`** | **`0,9726`** | **`158`** |
 
 Lihat matriks lengkap di `artifacts/confusion_matrix.csv` dan JSON terstruktur di `artifacts/intent_metrics.json`.
 

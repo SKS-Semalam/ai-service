@@ -70,8 +70,16 @@ def _has_zero_known_features(model: Any, cleaned: str) -> bool:
     named_steps = getattr(model, "named_steps", None)
     if not isinstance(named_steps, dict) or "features" not in named_steps:
         return False
-    X = named_steps["features"].transform([cleaned])
-    return getattr(X, "nnz", 1) == 0
+    features = named_steps["features"]
+    X = features.transform([cleaned])
+    if getattr(X, "nnz", 1) == 0:
+        return True
+    # Reject pure gibberish / unseen numeric / punctuation-only inputs that only match char_wb n-grams
+    transformers = dict(getattr(features, "transformer_list", ()))
+    word_vec = transformers.get("word_tfidf")
+    if word_vec is not None and getattr(word_vec.transform([cleaned]), "nnz", 1) == 0:
+        return True
+    return False
 
 
 def load_intent_bundle(model_path: str | Path = DEFAULT_MODEL_PATH) -> dict[str, Any]:

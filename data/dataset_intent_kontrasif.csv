@@ -187,7 +187,6 @@ id,text,intent,sumber_data
 5201,Tolong follback akun Twitter aku dong kak makasih,out_of_context,kurasi_sintetis
 5202,Admin cekin DM Instagram sama Facebook aku ya makasih banyak,out_of_context,kurasi_sintetis
 5203,Min boleh lihat video TikTok dan tweet Twitter terbaru saya ya makasih,out_of_context,kurasi_sintetis
-
 5204,"Akun Dana saya terkunci dan tidak bisa diakses sejak pagi, mohon bantuannya min",out_of_context,kurasi_sintetis
 5205,"Aplikasi OVO saya error saat mau top up saldo dari tadi, mohon bantuannya",out_of_context,kurasi_sintetis
 5206,"Akun Grab saya tiba-tiba terblokir dan keluar sendiri, mohon bantuannya kak",out_of_context,kurasi_sintetis
@@ -201,3 +200,32 @@ id,text,intent,sumber_data
 5214,"Hai kak admin, salam kenal ya dari pelanggan baru",greeting,kurasi_sintetis
 5215,"Tolong hubungkan ke admin, pengiriman paket gagal pickup sejak kemarin",escalation,kurasi_sintetis
 5216,"Bagaimana aturan karantina pengiriman makanan olahan ke Korea dan Malaysia?",faq,kurasi_sintetis
+5217,"Min, untuk resi pengiriman ke Korea Selatan estimasinya berapa hari sampai ya?",faq,kurasi_sintetis
+5218,"Admin, cara cek status resi kargo di GO Saudagar bagaimana ya?",faq,kurasi_sintetis
+5219,"Hai min, apakah resi pengiriman saya sudah bisa dicek hari ini?",faq,kurasi_sintetis
+5220,"Min, kalau kirim barang ke Seoul via kargo udara berapa hari estimasinya?",faq,kurasi_sintetis
+5221,"Admin, jadwal keberangkatan kargo ke Korea dan Malaysia minggu ini kapan saja?",faq,kurasi_sintetis
+5222,"Min, apakah barang cair seperti madu dan sirup aman dikirim ke Malaysia?",faq,kurasi_sintetis
+5223,"Admin, bagaimana syarat kemasan barang pecah belah sebelum dikirim?",faq,kurasi_sintetis
+5224,"Bisa proses pengiriman tas ransel dan jaket ke Busan Korea Selatan?",order,kurasi_sintetis
+5225,"Bisa bantu daftarkan pengiriman baru atas nama Rina ke Johor Bahru?",order,kurasi_sintetis
+5226,"Tambah item lagi kak: cokelat kemasan 5 batang dan kopi 2 bungkus",order,kurasi_sintetis
+5227,"Mau tambahkan barang kiriman lagi: kerudung 4 pcs ke Kuala Lumpur",order,kurasi_sintetis
+5228,"Mau krm skincaer 2 btl sama baju ke seoul dong min",order,kurasi_sintetis
+5229,"Tolong catat orderan baru kirim snack kering 3 box ke Incheon",order,kurasi_sintetis
+5230,"Berapa harga bitcoin dan ethereum hari ini ya min?",out_of_context,kurasi_sintetis
+5231,"Min apakah bisa kirim paket ke Jepang atau Amerika Serikat?",out_of_context,kurasi_sintetis
+5232,"Ongkos kirim paket kargo ke Singapura atau Thailand berapa kak?",out_of_context,kurasi_sintetis
+5233,"Min saya mau pesan nasi goreng spesial sama es teh manis dua ya",out_of_context,kurasi_sintetis
+5234,"Tolong rekomendasikan saham atau reksadana yang untung bulan ini",out_of_context,kurasi_sintetis
+5235,"Bisa kirim paket ke planet Mars atau bulan tidak min?",out_of_context,kurasi_sintetis
+5236,"Siang kak",greeting,kurasi_sintetis
+5237,"Sore min",greeting,kurasi_sintetis
+5238,"Pagi admin",greeting,kurasi_sintetis
+5239,"Malam kak",greeting,kurasi_sintetis
+5240,"Halo siang admin",greeting,kurasi_sintetis
+5241,"Tolong dong min",other,kurasi_sintetis
+5242,"Bantu cekin dong kak",other,kurasi_sintetis
+5243,"Gimana ya kak kelanjutannya",other,kurasi_sintetis
+5244,"Oke siap ditunggu infonya ya min",other,kurasi_sintetis
+5245,"Baik kak makasih banyak bantuannya",other,kurasi_sintetis

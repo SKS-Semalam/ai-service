@@ -110,7 +110,7 @@ class TestStandaloneIntentModel(unittest.TestCase):
         ver_warnings = [w for w in caught if issubclass(w.category, InconsistentVersionWarning)]
         self.assertEqual(len(ver_warnings), 0, f"Unexpected version warnings: {ver_warnings}")
         self.assertIn("model", bundle)
-        self.assertEqual(bundle["model_version"], "intent-v6")
+        self.assertEqual(bundle["model_version"], "intent-v2")
         self.assertEqual(len(bundle["labels"]), 6)
         self.assertIn("preprocess_spec", bundle)
         self.assertEqual(bundle["preprocess_spec"].get("function"), "src.preprocess.preprocess_text")
@@ -145,7 +145,7 @@ class TestStandaloneIntentModel(unittest.TestCase):
                 pred = predict_intent(text)
                 self.assertEqual(pred.intent, expected_intent)
                 self.assertAlmostEqual(sum(pred.probabilities.values()), 1.0, delta=1e-3)
-                self.assertEqual(pred.model_version, "intent-v6")
+                self.assertEqual(pred.model_version, "intent-v2")
 
     def test_pure_ml_ood_non_cargo_queries_classified_as_out_of_context(self):
         ood_queries = [
@@ -228,7 +228,7 @@ class TestStandaloneIntentModel(unittest.TestCase):
         self.assertLessEqual(parsed["confidence"], 1.0)
         self.assertEqual(set(parsed["probabilities"].keys()), set(VALID_INTENTS))
         self.assertIsInstance(parsed["is_low_confidence"], bool)
-        self.assertEqual(parsed["model_version"], "intent-v6")
+        self.assertEqual(parsed["model_version"], "intent-v2")
 
 
 if __name__ == "__main__":
