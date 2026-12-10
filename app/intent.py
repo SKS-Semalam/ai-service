@@ -16,6 +16,7 @@ _INTENT_METRICS_PATH = _MODELS_DIR / "intent_metrics.json"
 
 _MAX_INPUT_CHARS = 2000
 _ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d\u2060\ufeff]")
+_STIF_DUMMY_RESI_RE = re.compile(r"\b(jp|jd|jb)\s+08123456789\b", re.IGNORECASE)
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _PHONE_RE = re.compile(
     r"(?<!\d)(?:(?:\+|00)?62[ \t-]?8|08)\d(?:[\d \t-]{6,12}\d)(?!\d)"
@@ -43,17 +44,11 @@ _SLANG_DICT: dict[str, str] = {
     "kira2": "kira-kira", "brg": "barang", "bbrp": "beberapa", "almt": "alamat",
     "pngrm": "pengirim", "pnrm": "penerima", "yg": "yang", "tdk": "tidak",
     "gak": "tidak", "ga": "tidak", "nggak": "tidak", "gk": "tidak",
-    "dgn": "dengan", "dg": "dengan", "utk": "untuk", "bgt": "banget",
     "bisa2": "bisa-bisa", "udh": "sudah", "udah": "sudah", "sdh": "sudah",
     "blm": "belum", "kmrn": "kemarin", "skrg": "sekarang", "knp": "kenapa",
-    "kpn": "kapan", "brp": "berapa", "tp": "tapi", "sy": "saya",
-    "aku": "saya", "q": "saya", "dr": "dari", "dlm": "dalam",
-    "sm": "sama", "sama2": "sama-sama", "krm": "kirim", "trims": "terima kasih",
-    "makasih": "terima kasih", "tq": "terima kasih", "thx": "terima kasih",
-    "min": "admin", "koq": "kok", "kog": "kok", "ad": "ada",
-    "aja": "saja", "jg": "juga", "jd": "jadi", "krn": "karena",
-    "karna": "karena", "sampe": "sampai", "nyampe": "sampai", "bkn": "bukan",
-    "dl": "dulu", "lg": "lagi", "msk": "masuk", "otw": "dalam perjalanan",
+    "kpn": "kapan", "brp": "berapa", "krm": "kirim", "trims": "terima kasih",
+    "min": "admin", "koq": "kok", "kog": "kok", "sampe": "sampai",
+    "nyampe": "sampai", "msk": "masuk", "otw": "dalam perjalanan",
 }
 
 
@@ -74,10 +69,11 @@ def _normalize_money_match(match: re.Match[str]) -> str:
 
 
 def preprocess_intent_text(text: str) -> str:
-    """Train/serve parity preprocessing matching model_intent/src/preprocess.py."""
+    """Train/serve parity preprocessing matching model_intent/src/preprocess.py (intent-v2)."""
     if not isinstance(text, str):
         return ""
     out = _ZERO_WIDTH_RE.sub("", unicodedata.normalize("NFKC", text[:_MAX_INPUT_CHARS]))
+    out = _STIF_DUMMY_RESI_RE.sub(r"\1 resi_dummy", out)
     out = _EMAIL_RE.sub("<EMAIL>", out)
     out = _PHONE_RE.sub("<TELP>", out).lower()
     out = _REPEAT_CHAR_RE.sub(r"\1", out)
@@ -115,7 +111,7 @@ def load_intent_model():
 
 
 @lru_cache(maxsize=1)
-def get_intent_model_version(default_version: str = "intent-v3") -> str:
+def get_intent_model_version(default_version: str = "intent-v2") -> str:
     loaded = load_intent_model()
     if isinstance(loaded, dict) and loaded.get("model_version"):
         return str(loaded["model_version"])
@@ -133,8 +129,8 @@ def get_intent_thresholds() -> tuple[float, float]:
     loaded = load_intent_model()
     if isinstance(loaded, dict):
         th = loaded.get("routing_thresholds") or {}
-        return float(th.get("bypass_llm_threshold", 0.55)), float(th.get("route_specialist_threshold", 0.45))
-    return 0.40, 0.40
+        return float(th.get("bypass_llm_threshold", 0.60)), float(th.get("route_specialist_threshold", 0.45))
+    return 0.60, 0.45
 
 
 def predict_intent(text: str) -> tuple[str, float, str]:
@@ -150,7 +146,12 @@ def predict_intent(text: str) -> tuple[str, float, str]:
 
     named_steps = getattr(model, "named_steps", None)
     if isinstance(named_steps, dict) and "features" in named_steps:
-        if getattr(named_steps["features"].transform([cleaned]), "nnz", 1) == 0:
+        features = named_steps["features"]
+        if getattr(features.transform([cleaned]), "nnz", 1) == 0:
+            return "other", 0.0, get_intent_model_version()
+        transformers = dict(getattr(features, "transformer_list", ()))
+        word_vec = transformers.get("word_tfidf")
+        if word_vec is not None and getattr(word_vec.transform([cleaned]), "nnz", 1) == 0:
             return "other", 0.0, get_intent_model_version()
 
     probs = model.predict_proba([cleaned])[0]
