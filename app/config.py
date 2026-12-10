@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-20b"
     llm_timeout_seconds: float = 20.0
     ml_model_version: str = "rf-v1"
+    storage_db_path: str = "data/ai_service.db"
+    backend_api_url: str = ""
+    backend_order_endpoint: str = "/api/v1/orders"
+    backend_api_key: str = ""
+    backend_timeout_seconds: float = 10.0
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

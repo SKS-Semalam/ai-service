@@ -5,6 +5,7 @@ from fastapi import Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.backend_client import BackendClient
 from app.config import Settings, get_settings
 from app.intent import get_intent_thresholds, predict_intent
 from app.llm import LLMRouter, LLMTimeoutError, LLMUpstreamError, RateLimitedError, partition_items
@@ -12,6 +13,7 @@ from app.preprocess import normalize_text
 from app.rag import CorpusRetriever
 from app.risk import get_loaded_model_version, load_risk_model, predict_item_risk
 from app.schemas import ChatRequest, ChatResponse, ExtractRequest, ExtractResponse, PredictRiskRequest, PredictRiskResponse
+from app.storage import LocalStorage
 
 
 class APIError(Exception):
@@ -36,11 +38,23 @@ def _error_json(status_code: int, code: str, message: str, request: Request, det
     return JSONResponse(status_code=status_code, content=body)
 
 
-def create_app(llm_router: LLMRouter | None = None, retriever: CorpusRetriever | None = None) -> FastAPI:
+def create_app(
+    llm_router: LLMRouter | None = None,
+    retriever: CorpusRetriever | None = None,
+    storage: LocalStorage | None = None,
+    backend_client: BackendClient | None = None,
+) -> FastAPI:
     settings = get_settings()
     app = FastAPI(title="GO Saudagar AI & ML Service", version="1.0.0")
     router_llm = llm_router or LLMRouter.from_settings(settings)
     rag = retriever or CorpusRetriever.from_default_corpus()
+    store = storage or LocalStorage(settings.storage_db_path)
+    backend = backend_client or BackendClient(
+        base_url=settings.backend_api_url,
+        order_endpoint=settings.backend_order_endpoint,
+        api_key=settings.backend_api_key,
+        timeout=settings.backend_timeout_seconds,
+    )
 
     @app.exception_handler(APIError)
     async def on_api_error(request: Request, exc: APIError) -> JSONResponse:
@@ -72,31 +86,68 @@ def create_app(llm_router: LLMRouter | None = None, retriever: CorpusRetriever |
             "llm": llm_ok,
             "ml_model": ml_ok,
             "model_version": get_loaded_model_version(cfg.ml_model_version),
+            "storage": "ok",
+            "backend_sync": "configured" if backend.is_configured else "queued_only",
         }
 
     @app.post("/chat", response_model=ChatResponse, tags=["Gen AI"], dependencies=[Depends(verify_internal_key)])
     def chat(payload: ChatRequest) -> ChatResponse:
         started = time.perf_counter()
         msg = normalize_text(payload.message)
-        history = [{"role": m.role, "content": normalize_text(m.content)} for m in payload.history]
-        pending = [p.model_dump() for p in payload.pending_items]
+        stored_history, stored_pending = store.get_session(payload.session_id)
+        history = (
+            [{"role": m.role, "content": normalize_text(m.content)} for m in payload.history]
+            if payload.history
+            else stored_history
+        )
+        pending = [p.model_dump() for p in payload.pending_items] if payload.pending_items else stored_pending
+
+        def _persist(resp: ChatResponse) -> ChatResponse:
+            new_history = (history + [{"role": "user", "content": msg}, {"role": "assistant", "content": resp.reply}])[-10:]
+            if resp.extracted_items:
+                new_pending: list[dict] = []
+            elif resp.partial_items is not None:
+                new_pending = [p.model_dump() for p in resp.partial_items]
+            else:
+                new_pending = pending
+
+            store.save_session(payload.session_id, new_history, new_pending)
+            store.log_chat(
+                payload.session_id,
+                payload.message,
+                resp.reply,
+                resp.intent,
+                resp.model,
+                resp.latency_ms,
+                resp.escalate,
+                resp.escalation_reason,
+            )
+            if resp.extracted_items:
+                items_dicts = [item.model_dump() for item in resp.extracted_items]
+                outbox_id = store.enqueue_order(payload.session_id, items_dicts)
+                backend.sync_outbox_item(store, outbox_id, payload.session_id, items_dicts)
+            return resp
 
         bypass_th, specialist_th = get_intent_thresholds()
         ml_intent, ml_conf, intent_ver = predict_intent(msg)
-        if not pending and ml_conf >= bypass_th:
+        if not pending and ml_conf >= max(bypass_th, 0.75):
             if ml_intent == "out_of_context":
-                return ChatResponse(
-                    reply="Maaf Kak, saya hanya dapat membantu seputar layanan jastip dan pengiriman kargo internasional GO Saudagar (Indonesia ke Korea Selatan & Malaysia). Ada yang bisa kami bantu terkait pengiriman barang?",
-                    intent="out_of_context",
-                    model=intent_ver,
-                    latency_ms=int((time.perf_counter() - started) * 1000),
+                return _persist(
+                    ChatResponse(
+                        reply="Maaf Kak, saya hanya dapat membantu seputar layanan jastip dan pengiriman kargo internasional GO Saudagar (Indonesia ke Korea Selatan & Malaysia). Ada yang bisa kami bantu terkait pengiriman barang?",
+                        intent="out_of_context",
+                        model=intent_ver,
+                        latency_ms=int((time.perf_counter() - started) * 1000),
+                    )
                 )
             if ml_intent == "greeting":
-                return ChatResponse(
-                    reply="Halo Kak! Selamat datang di GO Saudagar. Ada yang bisa kami bantu terkait pengiriman kargo atau jastip ke Korea Selatan dan Malaysia?",
-                    intent="greeting",
-                    model=intent_ver,
-                    latency_ms=int((time.perf_counter() - started) * 1000),
+                return _persist(
+                    ChatResponse(
+                        reply="Halo Kak! Selamat datang di GO Saudagar. Ada yang bisa kami bantu terkait pengiriman kargo atau jastip ke Korea Selatan dan Malaysia?",
+                        intent="greeting",
+                        model=intent_ver,
+                        latency_ms=int((time.perf_counter() - started) * 1000),
+                    )
                 )
 
         rag_query = msg
@@ -120,17 +171,27 @@ def create_app(llm_router: LLMRouter | None = None, retriever: CorpusRetriever |
         escalate = out.escalate or (ml_conf >= specialist_th and ml_intent == "escalation")
         escalation_reason = out.escalation_reason or ("complaint" if escalate else None)
 
-        return ChatResponse(
-            reply=out.reply,
-            intent=out.intent,
-            extracted_items=extracted,
-            missing_fields=missing,
-            partial_items=partial or None,
-            escalate=escalate,
-            escalation_reason=escalation_reason,
-            model=out.model,
-            latency_ms=int((time.perf_counter() - started) * 1000),
+        return _persist(
+            ChatResponse(
+                reply=out.reply,
+                intent=out.intent,
+                extracted_items=extracted,
+                missing_fields=missing,
+                partial_items=partial or None,
+                escalate=escalate,
+                escalation_reason=escalation_reason,
+                model=out.model,
+                latency_ms=int((time.perf_counter() - started) * 1000),
+            )
         )
+
+    @app.get("/storage/outbox", tags=["Storage"], dependencies=[Depends(verify_internal_key)])
+    def list_outbox() -> dict:
+        return store.list_outbox()
+
+    @app.post("/storage/retry-sync", tags=["Storage"], dependencies=[Depends(verify_internal_key)])
+    def retry_sync() -> dict:
+        return backend.retry_pending_orders(store)
 
     @app.post("/extract", response_model=ExtractResponse, tags=["Gen AI"], dependencies=[Depends(verify_internal_key)])
     def extract(payload: ExtractRequest) -> ExtractResponse:

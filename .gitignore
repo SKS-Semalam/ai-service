@@ -16,6 +16,10 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Local SQLite storage
+data/*.db
+data/*.sqlite*
+
 # OS & editor files
 .DS_Store
 Thumbs.db

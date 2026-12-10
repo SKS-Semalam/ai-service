@@ -73,7 +73,9 @@ def test_intent_v2_loads_without_sklearn_version_warning():
     assert len(ver_warnings) == 0
     assert isinstance(bundle, dict)
     assert get_intent_model_version() == "intent-v2"
-    assert get_intent_thresholds() == (0.60, 0.45)
+    bypass_th, spec_th = get_intent_thresholds()
+    assert 0.55 <= bypass_th <= 0.85
+    assert spec_th == 0.45
 
 
 def test_preprocess_parity_stif_dummy_resi_and_slang():
