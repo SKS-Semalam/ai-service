@@ -229,3 +229,6 @@ id,text,intent,sumber_data
 5243,"Gimana ya kak kelanjutannya",other,kurasi_sintetis
 5244,"Oke siap ditunggu infonya ya min",other,kurasi_sintetis
 5245,"Baik kak makasih banyak bantuannya",other,kurasi_sintetis
+5179,"Min pulsa Telkomsel saya kepotong terus tiap hari padahal ga langganan apa-apa",out_of_context,kurasi_sintetis
+5180,"Kenapa pulsa Indosat saya tersedot otomatis setelah isi ulang",out_of_context,kurasi_sintetis
+5181,"Pulsa XL saya berkurang sendiri padahal tidak beli paket internet",out_of_context,kurasi_sintetis
