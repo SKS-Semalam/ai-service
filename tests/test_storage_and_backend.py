@@ -28,11 +28,17 @@ class MultiTurnFakeLLM:
             items=[
                 {
                     "nama_barang": "Kopi Gayo 2 bungkus",
+                    "kategori": "Makanan",
+                    "jumlah": 2,
+                    "satuan": "pack",
+                    "estimasi_nilai": 180000,
+                    "negara_tujuan": "KR",
                     "nama_pengirim": "Budi",
                     "alamat_pengirim": "Jl. Sudirman 10 Jakarta",
                     "nama_penerima": "Kim Minho",
                     "alamat_tujuan": "Gangnam-gu Seoul",
                     "no_telp_penerima": "+821012345678",
+                    "berat_kg": 1.2,
                 }
             ],
             escalate=False,
@@ -75,7 +81,7 @@ def test_storage_persists_session_masks_pii_and_syncs_to_backend(tmp_path, monke
     r2 = client.post(
         "/chat",
         headers=headers,
-        json={"session_id": "wa-001", "message": "Pengirim Budi Jl Sudirman 10, penerima Kim Minho Gangnam Seoul +821012345678"},
+        json={"session_id": "wa-001", "message": "Pengirim Budi Jl. Sudirman 10 Jakarta, penerima Kim Minho Gangnam-gu Seoul +821012345678"},
     )
     assert r2.status_code == 200
     assert len(r2.json()["extracted_items"]) == 1
@@ -84,21 +90,30 @@ def test_storage_persists_session_masks_pii_and_syncs_to_backend(tmp_path, monke
     assert len(fake_llm.calls[1]["history"]) == 2
     assert fake_llm.calls[1]["pending_items"][0]["nama_barang"] == "Kopi Gayo 2 bungkus"
 
-    # Verify Back-End API was hit and outbox is marked synced
+    # Verify Back-End API was hit with ERD-aligned payload and outbox is marked synced
     assert len(sent_requests) == 1
     assert sent_requests[0]["url"] == "https://api.example.com/api/v1/orders"
     assert sent_requests[0]["headers"]["X-Internal-Key"] == "be-secret"
     assert sent_requests[0]["json"]["session_id"] == "wa-001"
+    assert sent_requests[0]["json"]["gross_weight_kg"] == 1.2
+    assert sent_requests[0]["json"]["shipper"]["name"] == "Budi"
+    assert sent_requests[0]["json"]["consignee"]["name"] == "Kim Minho"
+    assert sent_requests[0]["json"]["items"][0]["kategori"] == "Makanan"
 
     outbox = client.get("/storage/outbox", headers=headers).json()
     assert outbox["chat_logs"] == 2
     assert outbox["outbox_counts"]["synced"] == 1
     assert outbox["orders"][0]["sync_status"] == "synced"
 
-    # Verify PII was masked in chat_logs
-    row = storage._conn.execute("SELECT user_message_masked FROM chat_logs ORDER BY id ASC LIMIT 1").fetchone()
-    assert "[PHONE]" in row["user_message_masked"]
-    assert "081234567890" not in row["user_message_masked"]
+    # Verify PII (phones, names, addresses) was masked in chat_logs, while Back-End still got real data
+    rows = storage._conn.execute("SELECT user_message_masked, bot_reply FROM chat_logs ORDER BY id ASC").fetchall()
+    assert "[PHONE]" in rows[0]["user_message_masked"]
+    assert "081234567890" not in rows[0]["user_message_masked"]
+    assert "Jl. Sudirman 10 Jakarta" not in rows[1]["user_message_masked"]
+    assert "Kim Minho" not in rows[1]["user_message_masked"]
+    assert "+821012345678" not in rows[1]["user_message_masked"]
+    assert "[SENDER_ADDRESS]" in rows[1]["user_message_masked"]
+    assert "[CONSIGNEE_NAME]" in rows[1]["user_message_masked"]
 
 
 def test_outbox_queues_on_backend_failure_and_retries_successfully(tmp_path, monkeypatch):
@@ -120,6 +135,11 @@ def test_outbox_queues_on_backend_failure_and_retries_successfully(tmp_path, mon
                 items=[
                     {
                         "nama_barang": "Batik 2 pcs",
+                        "kategori": "Pakaian",
+                        "jumlah": 2,
+                        "satuan": "pcs",
+                        "estimasi_nilai": 350000,
+                        "negara_tujuan": "MY",
                         "nama_pengirim": "Siti",
                         "alamat_pengirim": "Jl. Dago 5 Bandung",
                         "nama_penerima": "Aisyah",

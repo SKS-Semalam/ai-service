@@ -1,9 +1,55 @@
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 IntentType = Literal["faq", "order", "escalation", "out_of_context", "greeting", "other"]
 EscalationReason = Literal["complaint", "special_request", "dangerous_goods"]
 RiskLevel = Literal["low", "medium", "high"]
+SatuanType = Literal["pcs", "kg", "box", "pack", "botol", "unit"]
+
+_SATUAN_ALIASES: dict[str, SatuanType] = {
+    "pc": "pcs",
+    "pcs": "pcs",
+    "buah": "pcs",
+    "biji": "pcs",
+    "stel": "pcs",
+    "pasang": "pcs",
+    "potong": "pcs",
+    "kg": "kg",
+    "kilo": "kg",
+    "kilogram": "kg",
+    "box": "box",
+    "dus": "box",
+    "kardus": "box",
+    "kotak": "box",
+    "pack": "pack",
+    "pak": "pack",
+    "bungkus": "pack",
+    "botol": "botol",
+    "btl": "botol",
+    "unit": "unit",
+}
+
+
+def _normalize_satuan(val: object) -> str | None:
+    if val is None:
+        return None
+    cleaned = str(val).strip().lower()
+    if not cleaned:
+        return None
+    return _SATUAN_ALIASES.get(cleaned, "pcs")
+
+
+def _normalize_country(val: object) -> str | None:
+    if val is None:
+        return None
+    cleaned = str(val).strip().upper()
+    if not cleaned:
+        return None
+    if cleaned in ("KOREA", "KOREA SELATAN", "SOUTH KOREA", "SEOUL", "BUSAN", "DAEGU", "INCHEON"):
+        return "KR"
+    if cleaned in ("MALAYSIA", "KUALA LUMPUR", "PENANG", "JOHOR", "MELAKA", "SELANGOR"):
+        return "MY"
+    return cleaned
 
 
 class ChatMessage(BaseModel):
@@ -14,21 +60,53 @@ class ChatMessage(BaseModel):
 
 class ItemDraft(BaseModel):
     nama_barang: str | None = None
+    kategori: str | None = None
+    jumlah: int | None = None
+    satuan: str | None = None
+    estimasi_nilai: int | None = None
+    negara_tujuan: str | None = None
     nama_pengirim: str | None = None
     alamat_pengirim: str | None = None
+    no_telp_pengirim: str | None = None
     nama_penerima: str | None = None
     alamat_tujuan: str | None = None
     no_telp_penerima: str | None = None
+    kode_pos_penerima: str | None = None
+    pccc: str | None = None
+    berat_kg: float | None = None
+    brand_info: str | None = None
 
 
 class ItemExtracted(BaseModel):
     model_config = ConfigDict(extra="forbid")
     nama_barang: str = Field(..., min_length=2, max_length=120)
-    nama_pengirim: str = Field(..., min_length=2, max_length=100)
+    kategori: str = Field(..., min_length=2, max_length=60)
+    jumlah: int = Field(..., ge=1, le=100000)
+    satuan: SatuanType = "pcs"
+    estimasi_nilai: int = Field(..., ge=0)
+    negara_tujuan: str = Field(..., pattern=r"^[A-Z]{2}$")
+    nama_pengirim: str = Field(..., min_length=2, max_length=120)
     alamat_pengirim: str = Field(..., min_length=5, max_length=300)
-    nama_penerima: str = Field(..., min_length=2, max_length=100)
+    nama_penerima: str = Field(..., min_length=2, max_length=120)
     alamat_tujuan: str = Field(..., min_length=5, max_length=300)
-    no_telp_penerima: str = Field(..., min_length=8, max_length=20, pattern=r"^[+\d][\d\s-]{7,19}$")
+    no_telp_penerima: str = Field(..., min_length=8, max_length=30, pattern=r"^[+\d][\d\s-]{7,29}$")
+
+    # Field opsional sesuai database_schema_erd.html (tidak masuk missing_fields)
+    berat_kg: float | None = Field(default=None, ge=0.0, le=10000.0)
+    no_telp_pengirim: str | None = Field(default=None, max_length=30)
+    kode_pos_penerima: str | None = Field(default=None, max_length=20)
+    pccc: str | None = Field(default=None, max_length=20)
+    brand_info: str | None = Field(default=None, max_length=120)
+
+    @field_validator("satuan", mode="before")
+    @classmethod
+    def _clean_satuan(cls, v: object) -> str:
+        return _normalize_satuan(v) or "pcs"
+
+    @field_validator("negara_tujuan", mode="before")
+    @classmethod
+    def _clean_negara(cls, v: object) -> str | None:
+        return _normalize_country(v)
 
 
 class ChatRequest(BaseModel):

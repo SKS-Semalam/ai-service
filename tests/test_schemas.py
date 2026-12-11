@@ -6,6 +6,11 @@ from app.schemas import ChatRequest, ChatMessage, ItemExtracted, PredictRiskRequ
 def test_item_extracted_valid():
     item = ItemExtracted(
         nama_barang="Kimchi 1kg",
+        kategori="Makanan",
+        jumlah=1,
+        satuan="kg",
+        estimasi_nilai=250000,
+        negara_tujuan="KR",
         nama_pengirim="Budi Santoso",
         alamat_pengirim="Jl. Sudirman No. 10, Jakarta Selatan",
         nama_penerima="Kim Min-jun",
@@ -14,6 +19,7 @@ def test_item_extracted_valid():
     )
     assert item.nama_barang == "Kimchi 1kg"
     assert item.no_telp_penerima == "+821012345678"
+    assert item.berat_kg is None
 
 
 @pytest.mark.parametrize(
