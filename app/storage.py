@@ -114,8 +114,10 @@ class LocalStorage:
         latency_ms: int,
         escalate: bool,
         escalation_reason: str | None,
+        pii_context: dict[str, Any] | None = None,
     ) -> int:
-        masked_msg = mask_pii(user_message)
+        masked_msg = mask_pii(user_message, pii_context)
+        masked_reply = mask_pii(bot_reply, pii_context)
         with self._lock, self._conn:
             cur = self._conn.execute(
                 """
@@ -128,7 +130,7 @@ class LocalStorage:
                 (
                     session_id,
                     masked_msg,
-                    bot_reply,
+                    masked_reply,
                     intent,
                     model,
                     int(latency_ms),

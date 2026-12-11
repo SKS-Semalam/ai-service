@@ -21,6 +21,11 @@ class FakeLLMProvider:
                 items=[
                     {
                         "nama_barang": "Kimchi 1kg",
+                        "kategori": "Makanan",
+                        "jumlah": 1,
+                        "satuan": "kg",
+                        "estimasi_nilai": 250000,
+                        "negara_tujuan": "KR",
                         "nama_pengirim": "Budi Santoso",
                         "alamat_pengirim": "Jl. Sudirman No. 10, Jakarta",
                         "nama_penerima": "Kim Min-jun",
@@ -120,6 +125,11 @@ def test_chat_incomplete_order_returns_missing_fields(client: TestClient):
     assert body["intent"] == "order"
     assert body["extracted_items"] == []
     assert set(body["missing_fields"]) == {
+        "kategori",
+        "jumlah",
+        "satuan",
+        "estimasi_nilai",
+        "negara_tujuan",
         "nama_pengirim",
         "alamat_pengirim",
         "nama_penerima",

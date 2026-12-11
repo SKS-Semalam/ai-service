@@ -7,6 +7,44 @@ import httpx
 from app.storage import LocalStorage
 
 
+def build_backend_order_payload(session_id: str, items: list[dict[str, Any]]) -> dict[str, Any]:
+    """Map extracted AI items to the normalized Back-End ERD structure (orders, shipper, consignee, items)."""
+    first = items[0] if items else {}
+    weights = [float(it["berat_kg"]) for it in items if it.get("berat_kg") is not None]
+    gross_weight_kg = round(sum(weights), 2) if weights else None
+
+    return {
+        "session_id": session_id,
+        "external_session_id": session_id,
+        "gross_weight_kg": gross_weight_kg,
+        "shipper": {
+            "name": first.get("nama_pengirim"),
+            "address": first.get("alamat_pengirim"),
+            "phone": first.get("no_telp_pengirim"),
+        },
+        "consignee": {
+            "name": first.get("nama_penerima"),
+            "address": first.get("alamat_tujuan"),
+            "phone": first.get("no_telp_penerima"),
+            "postal_code": first.get("kode_pos_penerima"),
+            "pccc": first.get("pccc"),
+        },
+        "items": [
+            {
+                "nama_barang": it.get("nama_barang"),
+                "kategori": it.get("kategori"),
+                "brand_info": it.get("brand_info"),
+                "jumlah": it.get("jumlah"),
+                "satuan": it.get("satuan"),
+                "estimasi_nilai": it.get("estimasi_nilai"),
+                "negara_tujuan": it.get("negara_tujuan"),
+                "berat_kg": it.get("berat_kg"),
+            }
+            for it in items
+        ],
+    }
+
+
 class BackendClient:
     """HTTP client that pushes completed orders from ai-service outbox to Express Back-End."""
 
@@ -33,13 +71,9 @@ class BackendClient:
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["X-Internal-Key"] = self.api_key
+        payload = build_backend_order_payload(session_id, items)
         try:
-            resp = httpx.post(
-                url,
-                headers=headers,
-                json={"session_id": session_id, "items": items},
-                timeout=self.timeout,
-            )
+            resp = httpx.post(url, headers=headers, json=payload, timeout=self.timeout)
             if 200 <= resp.status_code < 300:
                 return True, None
             return False, f"HTTP {resp.status_code}: {resp.text[:200]}"

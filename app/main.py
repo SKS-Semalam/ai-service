@@ -1,4 +1,5 @@
 import hmac
+import random
 import time
 import uuid
 from fastapi import Depends, FastAPI, Header, Request
@@ -19,6 +20,25 @@ from app.storage import LocalStorage
 class APIError(Exception):
     def __init__(self, status_code: int, code: str, message: str, details: list[dict] | None = None):
         self.status_code, self.code, self.message, self.details = status_code, code, message, details
+
+
+_GREETING_REPLIES = (
+    "Halo Kak! Selamat datang di GO Saudagar. Ada rencana kirim barang ke Korea Selatan atau Malaysia hari ini?",
+    "Hai Kak, halo! Dengan admin GO Saudagar di sini. Mau tanya aturan kirim atau langsung catat pesanan ke Korea/Malaysia?",
+    "Halo Kak! Ada yang bisa kami bantu seputar pengiriman kargo dan jastip ke Korea Selatan atau Malaysia?",
+    "Selamat datang di GO Saudagar, Kak! Silakan info kalau mau cek barang kiriman atau buat pesanan baru ya.",
+    "Hai Kak! Siap bantu nih. Mau kirim paket ke Korea Selatan/Malaysia atau mau tanya-tanya dulu?",
+    "Halo Kak, salam kenal dari GO Saudagar! Boleh ceritakan mau kirim barang apa dan ke mana?",
+)
+
+_OOC_REPLIES = (
+    "Maaf Kak, saya hanya bisa membantu seputar layanan jastip dan pengiriman kargo internasional GO Saudagar (Korea Selatan & Malaysia). Ada barang yang mau dikirim?",
+    "Waduh, untuk topik itu di luar cakupan layanan kami ya Kak. Saya khusus bantu urusan kirim barang & jastip ke Korea Selatan atau Malaysia.",
+    "Maaf ya Kak, pertanyaan tersebut di luar layanan GO Saudagar. Kalau ada yang ingin ditanyakan soal kirim paket ke Korea atau Malaysia, silakan kabari ya!",
+    "Mohon maaf Kak, saya hanya menangani info dan pemesanan kargo/jastip Indonesia ke Korea Selatan dan Malaysia. Ada pengiriman yang ingin dibantu?",
+    "Maaf Kak, saya kurang bisa bantu untuk hal itu karena fokus di layanan pengiriman GO Saudagar ke Korea Selatan & Malaysia. Ada paket yang mau dikirim hari ini?",
+    "Untuk topik di luar pengiriman barang, mohon maaf belum bisa saya bantu ya Kak. Kalau mau cek regulasi atau order jastip Korea/Malaysia, saya siap bantu!",
+)
 
 
 def verify_internal_key(
@@ -111,6 +131,14 @@ def create_app(
             else:
                 new_pending = pending
 
+            pii_context: dict | None = None
+            if resp.extracted_items:
+                pii_context = resp.extracted_items[0].model_dump()
+            elif resp.partial_items:
+                pii_context = resp.partial_items[0].model_dump()
+            elif pending:
+                pii_context = pending[0]
+
             store.save_session(payload.session_id, new_history, new_pending)
             store.log_chat(
                 payload.session_id,
@@ -121,6 +149,7 @@ def create_app(
                 resp.latency_ms,
                 resp.escalate,
                 resp.escalation_reason,
+                pii_context=pii_context,
             )
             if resp.extracted_items:
                 items_dicts = [item.model_dump() for item in resp.extracted_items]
@@ -134,7 +163,7 @@ def create_app(
             if ml_intent == "out_of_context":
                 return _persist(
                     ChatResponse(
-                        reply="Maaf Kak, saya hanya dapat membantu seputar layanan jastip dan pengiriman kargo internasional GO Saudagar (Indonesia ke Korea Selatan & Malaysia). Ada yang bisa kami bantu terkait pengiriman barang?",
+                        reply=random.choice(_OOC_REPLIES),
                         intent="out_of_context",
                         model=intent_ver,
                         latency_ms=int((time.perf_counter() - started) * 1000),
@@ -143,7 +172,7 @@ def create_app(
             if ml_intent == "greeting":
                 return _persist(
                     ChatResponse(
-                        reply="Halo Kak! Selamat datang di GO Saudagar. Ada yang bisa kami bantu terkait pengiriman kargo atau jastip ke Korea Selatan dan Malaysia?",
+                        reply=random.choice(_GREETING_REPLIES),
                         intent="greeting",
                         model=intent_ver,
                         latency_ms=int((time.perf_counter() - started) * 1000),
