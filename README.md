@@ -193,7 +193,7 @@ Saat `extracted_items` lengkap, `ai-service` mengirim request `POST` dengan head
 
 ### Preprocessing (`app/preprocess.py`, `app/intent.py`, `app/risk.py`)
 - **`normalize_text()` (`app/preprocess.py`):** Merapikan spasi dan memperluas singkatan umum (`brg` → `barang`, `almt` → `alamat`, `pngrm` → `pengirim`, `pnrm` → `penerima`) **tanpa menghapus nomor telepon atau karakter Unicode/Hangul** agar ekstraksi `no_telp_penerima` dan `alamat_tujuan` tetap utuh.
-- **`mask_pii()` (`app/preprocess.py`):** Helper untuk menyensor nomor HP (`+628...`, `08...`) menjadi `[PHONE]` saat membuat log anonim.
+- **`mask_pii()` (`app/preprocess.py`):** Menyensor nomor HP (`ID`/`KR`/`MY` → `[PHONE]`), email (`[EMAIL]`), PCCC (`[PCCC]`), serta nama & alamat pengirim/penerima sebelum menyimpan `chat_logs` ke SQLite, sementara data asli tetap diteruskan ke LLM & Back-End.
 - **`preprocess_intent_text()` (`app/intent.py`):** Pipeline khusus klasifikasi intent yang sama dengan pelatihan `intent-v2` (NFKC, penghapusan karakter zero-width, masking `<EMAIL>`/`<TELP>` pada salinan internal saja, normalisasi uang `450rb` → `450000`, satuan `2kilo` → `2 kg`, kamus slang WA, dan pemeliharaan `?`/`!`).
 - **`_add_features()` & `_apply_guardrail()` (`app/risk.py`):** Menormalisasi kategori/arah (`ID_KR`/`KR_ID`), menghitung fitur turunan (`log_nilai`, `log_jumlah`, `wh_gt100`, `alk_gt70`, `harga_anomali`), dan menerapkan aturan guardrail pasti sebelum prediksi `HistGradientBoosting`.
 
@@ -213,7 +213,7 @@ cd ai-service
 ```
 
 Hasil pengujian otomatis terakhir:
-- **`89 passed, 0 failed`** (`88%` coverage) pada `test_api_chat.py`, `test_intent_model.py`, `test_intent_v2_integration.py`, `test_llm_fallback.py`, `test_preprocess.py`, `test_rag.py`, `test_risk_model.py`, `test_schemas.py`, dan `test_storage_and_backend.py`.
+- **`90 passed, 0 failed`** (`88%` coverage) pada `test_api_chat.py`, `test_intent_model.py`, `test_intent_v2_integration.py`, `test_llm_fallback.py`, `test_preprocess.py`, `test_rag.py`, `test_risk_model.py`, `test_schemas.py`, dan `test_storage_and_backend.py`.
 - **12 skenario guardrail `out_of_context`** di `tests/data/guardrail.json` serta simulasi failover `9Router → Gemini → Groq`.
 
 ### Model Intent Classifier (`POST /chat` Hybrid — `intent-v2`)
