@@ -15,15 +15,11 @@ Sebelumnya, Admin GO Saudagar mencatat rincian pengiriman pelanggan dan memeriks
 Layanan `ai-service` memproses pesan teks pelanggan WhatsApp (yang diteruskan oleh Backend Express.js) untuk:
 1. **Routing Intent & Guardrail Cepat (`intent-v2`):** Mengklasifikasikan niat pesan secara lokal di CPU (`greeting`, `out_of_context`, `faq`, `order`, `escalation`, `other`). Sapaan dan pertanyaan di luar konteks langsung dijawab lokal tanpa memanggil LLM.
 2. **RAG Q&A:** Menjawab pertanyaan regulasi negara tujuan (`KR`/`MY`) dan FAQ GO Saudagar berdasarkan korpus markdown lokal.
-3. **Ekstraksi JSON Terstruktur & Memori Sesi:** Mengubah chat bebas menjadi data pengiriman tervalidasi:
-   - `nama_barang` (nama barang yang dikirim)
-   - `nama_pengirim` (nama pengirim)
-   - `alamat_pengirim` (alamat pengirim)
-   - `nama_penerima` (nama orang yang dituju)
-   - `alamat_tujuan` (alamat tujuan — mendukung teks Latin, Melayu, maupun Hangul Korea)
-   - `no_telp_penerima` (nomor telepon penerima)
-   Jika ada data yang belum lengkap, layanan mengembalikan `missing_fields` + `partial_items` dan menyimpannya ke storage sesi lokal (`SQLite`) agar percakapan multi-turn berlanjut otomatis.
-4. **Auto-Push Order ke Back-End (`Outbox Pattern`):** Ketika seluruh 6 field order sudah lengkap, `ai-service` menyimpan order ke `order_outbox` lalu otomatis mengirimkannya ke endpoint Express Back-End (`POST {BACKEND_API_URL}{BACKEND_ORDER_ENDPOINT}`). Jika Back-End sedang offline, order tetap aman mengantre untuk di-retry.
+3. **Ekstraksi JSON Terstruktur & Memori Sesi:** Mengubah chat bebas menjadi data pengiriman tervalidasi dengan gaya bahasa CS WhatsApp yang natural dan kontekstual:
+   - **10 field wajib:** `nama_barang`, `kategori`, `jumlah`, `satuan`, `negara_tujuan` (`KR`/`MY`), `nama_pengirim`, `alamat_pengirim`, `nama_penerima`, `alamat_tujuan` (mendukung teks Latin, Melayu, maupun Hangul Korea), dan `no_telp_penerima`.
+   - **Field opsional** (diisi hanya jika disebutkan pelanggan, tidak perlu ditanyakan): `estimasi_nilai`, `berat_kg`, `no_telp_pengirim`, `kode_pos_penerima`, `pccc`, dan `brand_info`.
+   Jika ada data wajib yang belum lengkap, layanan mengembalikan `missing_fields` + `partial_items` dan menyimpannya ke storage sesi lokal (`SQLite`) agar percakapan multi-turn berlanjut otomatis.
+4. **Auto-Push Order ke Back-End (`Outbox Pattern`):** Ketika seluruh field wajib sudah lengkap, `ai-service` menyimpan order ke `order_outbox` lalu otomatis mengirimkannya ke endpoint Express Back-End (`POST {BACKEND_API_URL}{BACKEND_ORDER_ENDPOINT}`). Jika Back-End sedang offline, order tetap aman mengantre untuk di-retry.
 5. **Eskalasi & Prediksi Risiko Barang (`POST /predict-risk`):** Menandai keluhan/permintaan khusus/barang berbahaya (`escalate = true`) dan menilai tingkat risiko barang menggunakan model hibrida (`HistGradientBoosting` + guardrail regulasi).
 6. **Failover LLM 3-Lapis:** Menggunakan **9Router** (`NineRouterProvider`, OpenAI-compatible) sebagai provider utama, dengan fallback berantai otomatis ke **Google Gemini API** (`gemini-3.5-flash-lite`) dan **Groq API** (`openai/gpt-oss-20b`) saat terjadi limit (`429`), timeout, atau gangguan upstream.
 
@@ -37,7 +33,7 @@ ai-service/
 │   ├── __init__.py
 │   ├── main.py          # Aplikasi FastAPI, auth X-Internal-Key, error handler, dan endpoints
 │   ├── config.py        # Konfigurasi environment variable (.env)
-│   ├── schemas.py       # Skema Pydantic request/response (6 field pengiriman + risk)
+│   ├── schemas.py       # Skema Pydantic request/response (field pengiriman wajib/opsional + risk)
 │   ├── preprocess.py    # Normalisasi singkatan untuk LLM dan masking PII untuk log
 │   ├── intent.py        # Loader intent-v2 (SHA-256 verified) + preprocessing & threshold routing
 │   ├── llm.py           # LLMRouter 3-lapis (9Router -> Gemini -> Groq), prompt sistem, validasi JSON
@@ -61,6 +57,7 @@ ai-service/
 │   └── test_storage_and_backend.py       # Uji SQLite session, PII log, & outbox sync ke Back-End
 ├── .env.example
 ├── .gitignore
+├── Dockerfile
 ├── pytest.ini
 └── requirements.txt
 ```
@@ -137,6 +134,13 @@ uvicorn app.main:app --reload --port 8000
 - Swagger UI (OpenAPI): `http://localhost:8000/docs`
 - Health Check: `http://localhost:8000/health`
 
+### Menjalankan via Docker Compose (dari root repositori)
+Jika menjalankan `ai-service` bersama `be-service` lewat [docker-compose.yml](../docker-compose.yml):
+```bash
+docker compose up -d --build ai-service
+```
+Container mengekspos port `8000` ke port host **`8083`** (`http://localhost:8083/health`), terhubung dalam network `saudagar-network`, dan menyimpan SQLite di volume `ai_service_data:/app/data`.
+
 ---
 
 ## 4. Ringkasan Endpoint & Autentikasi
@@ -149,8 +153,8 @@ X-Internal-Key: <INTERNAL_API_KEY>
 | Method | Endpoint | Auth | Fungsi |
 |---|---|---|---|
 | `GET` | `/health` | Tidak | Cek status layanan, LLM, model ML, storage, dan status `backend_sync` |
-| `POST` | `/chat` | `X-Internal-Key` | Routing intent hybrid, memori sesi otomatis, RAG Q&A, ekstraksi 6 field, & auto-push order |
-| `POST` | `/extract` | `X-Internal-Key` | Ekstraksi teks bebas ke JSON 6 field pengiriman |
+| `POST` | `/chat` | `X-Internal-Key` | Routing intent hybrid, memori sesi otomatis, RAG Q&A, ekstraksi data pengiriman, & auto-push order |
+| `POST` | `/extract` | `X-Internal-Key` | Ekstraksi teks bebas ke JSON data pengiriman |
 | `POST` | `/predict-risk` | `X-Internal-Key` | Prediksi risiko barang (`low`/`medium`/`high` & `ALLOWED`/`RESTRICTED`/`PROHIBITED`) |
 | `GET` | `/storage/outbox` | `X-Internal-Key` | Melihat ringkasan `chat_sessions`, `chat_logs`, dan status antrean `order_outbox` |
 | `POST` | `/storage/retry-sync` | `X-Internal-Key` | Mengirim ulang seluruh order berstatus `pending`/`failed` ke Back-End API |
@@ -174,14 +178,30 @@ Saat `extracted_items` lengkap, `ai-service` mengirim request `POST` dengan head
 ```json
 {
   "session_id": "6281234561234",
+  "external_session_id": "6281234561234",
+  "gross_weight_kg": null,
+  "shipper": {
+    "name": "Budi Santoso",
+    "address": "Jl. Sudirman No. 10 Jakarta",
+    "phone": null
+  },
+  "consignee": {
+    "name": "Kim Min-jun",
+    "address": "Gangnam-gu Seoul Korea Selatan",
+    "phone": "+821012345678",
+    "postal_code": null,
+    "pccc": null
+  },
   "items": [
     {
-      "nama_barang": "Kimchi 1kg",
-      "nama_pengirim": "Budi Santoso",
-      "alamat_pengirim": "Jl. Sudirman No. 10 Jakarta",
-      "nama_penerima": "Kim Min-jun",
-      "alamat_tujuan": "Gangnam-gu Seoul Korea Selatan",
-      "no_telp_penerima": "+821012345678"
+      "nama_barang": "Kimchi kemasan",
+      "kategori": "Makanan",
+      "brand_info": null,
+      "jumlah": 1,
+      "satuan": "kg",
+      "estimasi_nilai": null,
+      "negara_tujuan": "KR",
+      "berat_kg": null
     }
   ]
 }
@@ -261,7 +281,7 @@ Endpoint `/predict-risk` tetap kompatibel dengan 3 input minimal (`nama_barang`,
 | **Dataset Intent** | `dataset_intent.csv` (`360`), `dataset_intent_kontrasif.csv` (`233` mentah), dan `STIF-Indonesia` (`153` baris bersih pasca-filter) | Pelatihan model klasifikasi 6 intent (`736` baris bersih, tanpa data pribadi pelanggan) |
 | **Dataset Risiko Barang** | `go_saudagar_barang_sintetis.csv` (`21.061` baris) | Pelatihan model hibrida risiko 3 kelas berbasis riset regulasi |
 | **Sumber Regulasi Publik** | Korea Customs Service (KCS), APQA, Korea Post, PMK 96/2023 jo. 4/2025, BPOM, Permendag, JKDM/NPRA, IATA DGR 2026 | Acuan aturan pelabelan risiko dan korpus RAG (`app/corpus/`) |
-| **API LLM** | 9Router (gateway lokal), Google Gemini API (`google-genai`), Groq API (`groq`) | Q&A RAG, ekstraksi 6 field pengiriman, dan failover 3-lapis |
+| **API LLM** | 9Router (gateway lokal), Google Gemini API (`google-genai`), Groq API (`groq`) | Q&A RAG, ekstraksi data pengiriman, dan failover 3-lapis |
 | **Pustaka Python** | `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, `scikit-learn`, `pandas`, `joblib`, `httpx`, `pytest`, `pytest-cov` | Web serving, validasi skema, inferensi ML, dan pengujian |
 | **Data Pribadi Pelanggan** | Tidak digunakan dalam dataset maupun repositori | Nomor HP hanya diproses sementara saat request dan tidak disimpan di repositori |
 
