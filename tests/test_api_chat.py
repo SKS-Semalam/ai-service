@@ -128,7 +128,6 @@ def test_chat_incomplete_order_returns_missing_fields(client: TestClient):
         "kategori",
         "jumlah",
         "satuan",
-        "estimasi_nilai",
         "negara_tujuan",
         "nama_pengirim",
         "alamat_pengirim",

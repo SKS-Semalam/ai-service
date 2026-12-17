@@ -83,7 +83,6 @@ class ItemExtracted(BaseModel):
     kategori: str = Field(..., min_length=2, max_length=60)
     jumlah: int = Field(..., ge=1, le=100000)
     satuan: SatuanType = "pcs"
-    estimasi_nilai: int = Field(..., ge=0)
     negara_tujuan: str = Field(..., pattern=r"^[A-Z]{2}$")
     nama_pengirim: str = Field(..., min_length=2, max_length=120)
     alamat_pengirim: str = Field(..., min_length=5, max_length=300)
@@ -92,6 +91,7 @@ class ItemExtracted(BaseModel):
     no_telp_penerima: str = Field(..., min_length=8, max_length=30, pattern=r"^[+\d][\d\s-]{7,29}$")
 
     # Field opsional sesuai database_schema_erd.html (tidak masuk missing_fields)
+    estimasi_nilai: int | None = Field(default=None, ge=0)
     berat_kg: float | None = Field(default=None, ge=0.0, le=10000.0)
     no_telp_pengirim: str | None = Field(default=None, max_length=30)
     kode_pos_penerima: str | None = Field(default=None, max_length=20)

@@ -22,7 +22,6 @@ Gaya bicara & aturan wajib:
    - kategori (pilih salah satu: Makanan, Kosmetik, Elektronik, Pakaian, Obat & Suplemen, Kimia & Cairan, Senjata & Tajam, Umum)
    - jumlah (bilangan bulat >= 1)
    - satuan (pilih: pcs, kg, box, pack, botol, unit)
-   - estimasi_nilai (perkiraan total nilai barang dalam Rupiah/IDR, bilangan bulat >= 0; misal 450rb -> 450000)
    - negara_tujuan (kode 2 huruf: KR untuk Korea Selatan, MY untuk Malaysia; simpulkan dari alamat/kota tujuan jika jelas)
    - nama_pengirim (2-120 char)
    - alamat_pengirim (5-300 char)
@@ -30,6 +29,7 @@ Gaya bicara & aturan wajib:
    - alamat_tujuan (5-300 char)
    - no_telp_penerima (8-30 char, nomor telepon penerima yang valid)
    Opsional (isi HANYA jika pelanggan menyebutkannya; JANGAN pernah ditanyakan ke pelanggan jika kosong. Jika seluruh field wajib sudah terisi, langsung konfirmasi dengan hangat bahwa data pesanan sudah lengkap & segera dicek tim admin):
+   - estimasi_nilai (perkiraan total nilai barang dalam Rupiah/IDR, bilangan bulat >= 0; hanya isi jika disebut pelanggan)
    - berat_kg (bobot barang dalam kg, angka desimal/bulat)
    - no_telp_pengirim, kode_pos_penerima, pccc (kode bea cukai Korea P...), brand_info
    Jangan pernah mengarang data jika pelanggan belum menyebutkannya; biarkan null.
@@ -40,7 +40,6 @@ _REQUIRED_FIELDS = (
     "kategori",
     "jumlah",
     "satuan",
-    "estimasi_nilai",
     "negara_tujuan",
     "nama_pengirim",
     "alamat_pengirim",
@@ -50,6 +49,7 @@ _REQUIRED_FIELDS = (
 )
 
 _OPTIONAL_FIELDS = (
+    "estimasi_nilai",
     "berat_kg",
     "no_telp_pengirim",
     "kode_pos_penerima",
